@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>메타버스 한의원</title>
+  <link rel="stylesheet" href="/kit/1/robin-sandbox.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="/kit/1/robin-sandbox.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="rk-app rk-phone">
+    <header class="rk-top">
+      <h1 class="rk-title">메타버스 한의원</h1>
+      <button type="button" class="rk-btn top-btn" id="resetBtn">대문으로</button>
+    </header>
+    <main class="rk-body stage-body">
+      <div class="stage" id="stage">
+        <canvas id="scene" aria-label="한옥 한의원을 둘러보는 3D 화면"></canvas>
+        <div class="labels" id="labels" aria-hidden="true"></div>
+        <div class="joy" id="joy" aria-label="걷기 손잡이">
+          <div class="joy-knob" id="joyKnob"></div>
+        </div>
+        <p class="hint rk-card" id="hint">왼쪽 아래 손잡이로 걸어요. 화면을 끌면 둘러볼 수 있어요.</p>
+        <div class="rk-empty nogl" id="nogl" hidden>이 기기에서는 3D 화면을 보여 줄 수 없어요.</div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
