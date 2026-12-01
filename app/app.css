@@ -24,6 +24,11 @@ body {
   flex: 0 0 auto;
 }
 
+.top-actions {
+  display: flex;
+  gap: 6px;
+}
+
 .top-btn {
   min-height: 44px;
   min-width: 44px;
@@ -84,6 +89,14 @@ body {
   font-size: 14px;
   font-weight: 600;
   padding: 4px 12px;
+}
+
+.tag.is-spot {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-style: dashed;
+  color: var(--rk-ink);
+  background: color-mix(in srgb, var(--rk-paper) 80%, transparent);
 }
 
 /* 걷기 손잡이 */

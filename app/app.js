@@ -298,6 +298,7 @@
    * ==================================================================== */
 
   const C = {
+    bronze: [0.6, 0.48, 0.3],
     grass: [0.47, 0.6, 0.33],
     grass2: [0.42, 0.55, 0.3],
     sand: [0.82, 0.75, 0.6],
@@ -626,8 +627,10 @@
       cyl(b, x, 0.25, -5.05, 0.2, 0.5, C.stoneDark);
       addBlock(x - 0.14, x + 0.14, -5.19, -4.91);
     }
-    boxUp(b, -10.7, 10.7, -5.17, -4.93, WALL_TOP - 0.2, WALL_TOP, C.wood);
-    boxUp(b, -10.7, 10.7, -6.1, -4.93, WALL_TOP - 0.05, WALL_TOP + 0.04, C.woodDark);
+    // 도리와 처마 밑 판은 지붕과 함께 흐려지게 지붕 묶음에 넣어요
+    const northRoof = ROOF('north', -12, 12, -12, -3.8);
+    boxUp(northRoof, -10.7, 10.7, -5.17, -4.93, WALL_TOP - 0.2, WALL_TOP, C.wood);
+    boxUp(northRoof, -10.7, 10.7, -6.1, -4.93, WALL_TOP - 0.05, WALL_TOP + 0.04, C.woodDark);
     // 댓돌(계단)
     [[-1.3, 1.3], [-7.0, -5.4], [5.4, 7.2]].forEach(function (s) {
       boxUp(b, s[0], s[1], -4.5, -3.85, 0, 0.28, C.stone, 0.05);
@@ -638,7 +641,14 @@
       boxUp(b, x - 0.01, x + 0.01, -5.0, -4.98, 2.6, WALL_TOP - 0.2, C.woodDark);
       ball(b, x, 2.45, -4.99, 0.24, 0.42, 0.24, [0.55, 0.52, 0.32], 0.1);
     });
-    addRoof(ROOF('north', -12, 12, -12, -3.8), { axis: 'x', cx: 0, cz: -7.85, W: 24.2, D: 8.4, H: 2.4, base: WALL_TOP + 0.05, lift: 0.45 });
+    // 처마 끝 풍경
+    [-11.55, 11.55].forEach(function (x) {
+      boxUp(b, x - 0.01, x + 0.01, -3.96, -3.94, 2.95, 3.55, C.woodDark);
+      cyl(b, x, 2.88, -3.95, 0.085, 0.16, C.bronze);
+      ball(b, x, 2.97, -3.95, 0.17, 0.08, 0.17, C.bronze);
+      box(b, x, 2.62, -3.95, 0.03, 0.2, 0.12, C.bronze);
+    });
+    addRoof(northRoof, { axis: 'x', cx: 0, cz: -7.85, W: 24.2, D: 8.4, H: 2.4, base: WALL_TOP + 0.05, lift: 0.45 });
 
     /* ---- 진료실 ---- */
     tags.push({ text: '진료실', pos: [-7.2, 2.7, -8.2], kind: 'room' });
@@ -810,7 +820,7 @@
     box(b, 7.4, 0.5, 2.2, 0.6, 0.06, 0.4, C.woodDark);
     cyl(b, 7.25, 0.57, 2.2, 0.05, 0.07, C.white);
     cyl(b, 7.5, 0.57, 2.25, 0.05, 0.07, C.white);
-    box(b, 6.6, 0.5, 2.1, 0.55, 0.06, 0.55, [0.72, 0.36, 0.3]);
+    box(b, 6.5, 0.5, 2.42, 0.55, 0.06, 0.5, [0.72, 0.36, 0.3]);
     // 장독대
     boxUp(b, 7.4, 11.4, 4.2, 7.8, 0, 0.32, C.stone, 0.06);
     for (let x = 7.4; x < 11.4; x += 0.6) boxUp(b, x, x + 0.56, 4.17, 4.23, 0.05, 0.28, C.stoneDark, 0.1);
@@ -1270,11 +1280,11 @@
 
   // 사람들
   const player = new Person(LOOKS.player);
-  const START = { x: 0, z: 6.2, yaw: Math.PI };
+  const START = { x: 0, z: 2.4, yaw: Math.PI };
   function resetPlayer() {
     player.x = START.x; player.z = START.z; player.yaw = START.yaw;
     player.y = heightAt(player.x, player.z);
-    cam.yaw = 0; cam.pitch = 0.62; cam.dist = 8.5;
+    cam.yaw = 0; cam.pitch = 0.6; cam.dist = 8;
   }
 
   const doctor = new Npc(LOOKS.doctor, DOCTOR_PATH, '원장', 1.15);
@@ -1284,12 +1294,12 @@
   const statics = [];
   function lying(look, x, z) {
     const p = new Person(look);
-    p.lie = true; p.x = x; p.z = z; p.yaw = Math.PI; p.lieY = FLOOR + 0.82;
+    p.lie = true; p.x = x; p.z = z; p.yaw = 0; p.lieY = FLOOR + 0.82;
     statics.push(p);
   }
   // 침상 위 환자 (머리가 베개 쪽 북쪽을 향해요)
-  lying(LOOKS.patientA, 6.9, -8.6);
-  lying(LOOKS.patientB, 9.2, -8.6);
+  lying(LOOKS.patientA, 6.9, -8.45);
+  lying(LOOKS.patientB, 9.2, -8.45);
   // 대기 의자에 앉은 손님
   (function () {
     const p = new Person(LOOKS.visitor);
@@ -1297,12 +1307,177 @@
     statics.push(p);
   })();
   // 덮은 이불 (환자 위)
-  const blankets = [[6.9, -9.2], [9.2, -9.2]];
+  const blankets = [[6.9, -9.45], [9.2, -9.45]];
+
+  /* ---- 앉는 자리 · 눕는 자리 ---- */
+  // sit: top 은 앉는 면 높이, lie: top 은 눕는 면 높이. a 는 다가가 서는 곳이에요.
+  const SPOTS = [
+    { kind: 'sit', x: -7.5, z: -8.3, yaw: Math.PI, top: FLOOR + 0.48, a: [-7.5, -7.75] },   // 진료실 손님 의자
+    { kind: 'sit', x: -3.3, z: -7.3, yaw: 0, top: FLOOR + 0.47, a: [-3.3, -6.6] },         // 대기 의자
+    { kind: 'sit', x: 1.5, z: -7.3, yaw: 0, top: FLOOR + 0.47, a: [1.5, -6.6] },
+    { kind: 'sit', x: 2.3, z: -7.3, yaw: 0, top: FLOOR + 0.47, a: [2.3, -6.6] },
+    { kind: 'sit', x: 6.5, z: 2.55, yaw: 0, top: 0.47, a: [6.5, 3.3] },                     // 평상 끝
+    { kind: 'sit', x: 7.5, z: 2.55, yaw: 0, top: 0.47, a: [7.5, 3.3] },
+    { kind: 'lie', x: 4.6, z: -8.45, yaw: 0, top: FLOOR + 0.68, a: [4.95, -7.95] },          // 치료실 빈 침상
+    { kind: 'lie', x: 6.15, z: 1.68, yaw: -Math.PI / 2, top: 0.47, a: [5.6, 1.7] },          // 평상
+    { kind: 'lie', x: -3.3, z: -5.45, yaw: -Math.PI / 2, top: FLOOR, a: [-2.3, -5.6] },     // 툇마루
+  ];
+  SPOTS.forEach(function (sp) {
+    sp.base = heightAt(sp.a[0], sp.a[1]);
+    if (sp.kind === 'sit') {
+      sp.tagPos = [sp.x, sp.top + 0.55, sp.z];
+    } else {
+      // 몸은 발끝에서 머리 쪽으로 1.7 정도 뻗어요
+      const hx = -Math.sin(sp.yaw), hz = -Math.cos(sp.yaw);
+      sp.tagPos = [sp.x + hx * 0.85, sp.top + 0.45, sp.z + hz * 0.85];
+    }
+  });
+
+  /* ---- 길찾기 (0.25m 칸) ---- */
+  const NAV = (function () {
+    const X0 = -20, Z0 = -20, N = 160, S = 0.25, R = 0.27, STEP = 0.36;
+    const ok = new Uint8Array(N * N), hgt = new Float32Array(N * N);
+    for (let j = 0; j < N; j++) {
+      for (let i = 0; i < N; i++) {
+        const x = X0 + (i + 0.5) * S, z = Z0 + (j + 0.5) * S, c = j * N + i;
+        hgt[c] = heightAt(x, z);
+        ok[c] = blockedAt(x, z, R) ? 0 : 1;
+      }
+    }
+    const cellOf = (x, z) => {
+      const i = Math.floor((x - X0) / S), j = Math.floor((z - Z0) / S);
+      return i < 0 || j < 0 || i >= N || j >= N ? -1 : j * N + i;
+    };
+    const cx = (c) => X0 + ((c % N) + 0.5) * S;
+    const cz = (c) => Z0 + (Math.floor(c / N) + 0.5) * S;
+    const can = (a, b) => ok[b] && hgt[b] - hgt[a] < STEP;
+    function nearest(c, from) {
+      if (c < 0) return -1;
+      if (ok[c]) return c;
+      const i0 = c % N, j0 = Math.floor(c / N);
+      for (let r = 1; r < 8; r++) {
+        let best = -1, bd = 1e9;
+        for (let j = j0 - r; j <= j0 + r; j++) {
+          for (let i = i0 - r; i <= i0 + r; i++) {
+            if (i < 0 || j < 0 || i >= N || j >= N) continue;
+            const k = j * N + i;
+            if (!ok[k]) continue;
+            const d = (i - i0) * (i - i0) + (j - j0) * (j - j0) + (from >= 0 ? Math.abs(hgt[k] - hgt[from]) * 4 : 0);
+            if (d < bd) { bd = d; best = k; }
+          }
+        }
+        if (best >= 0) return best;
+      }
+      return -1;
+    }
+    // 두 점 사이를 막힘 없이 곧게 갈 수 있는지
+    function line(ax, az, bx, bz) {
+      const d = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(d / 0.1));
+      let prev = cellOf(ax, az);
+      for (let k = 1; k <= n; k++) {
+        const c = cellOf(ax + (bx - ax) * k / n, az + (bz - az) * k / n);
+        if (c < 0) return false;
+        if (c !== prev) {
+          if (!can(prev, c)) return false;
+          prev = c;
+        }
+      }
+      return true;
+    }
+    function find(sx, sz, tx, tz) {
+      const s0 = nearest(cellOf(sx, sz), -1);
+      const g = nearest(cellOf(tx, tz), s0);
+      if (s0 < 0 || g < 0) return null;
+      const gs = new Float32Array(N * N).fill(Infinity);
+      const from = new Int32Array(N * N).fill(-1);
+      const closed = new Uint8Array(N * N);
+      const heap = [], hf = [];
+      const push = (c, f) => {
+        heap.push(c); hf.push(f);
+        let i = heap.length - 1;
+        while (i > 0) {
+          const p = (i - 1) >> 1;
+          if (hf[p] <= hf[i]) break;
+          [heap[p], heap[i]] = [heap[i], heap[p]]; [hf[p], hf[i]] = [hf[i], hf[p]];
+          i = p;
+        }
+      };
+      const pop = () => {
+        const top = heap[0], lc = heap.pop(), lf = hf.pop();
+        if (heap.length) {
+          heap[0] = lc; hf[0] = lf;
+          let i = 0;
+          for (;;) {
+            const l = i * 2 + 1, r = l + 1;
+            let m = i;
+            if (l < heap.length && hf[l] < hf[m]) m = l;
+            if (r < heap.length && hf[r] < hf[m]) m = r;
+            if (m === i) break;
+            [heap[m], heap[i]] = [heap[i], heap[m]]; [hf[m], hf[i]] = [hf[i], hf[m]];
+            i = m;
+          }
+        }
+        return top;
+      };
+      const gx = g % N, gz = Math.floor(g / N);
+      const hEst = (c) => {
+        const dx = Math.abs((c % N) - gx), dz = Math.abs(Math.floor(c / N) - gz);
+        return Math.max(dx, dz) + 0.414 * Math.min(dx, dz);
+      };
+      gs[s0] = 0;
+      push(s0, hEst(s0));
+      let found = false, guard = 0;
+      while (heap.length && guard++ < 40000) {
+        const c = pop();
+        if (closed[c]) continue;
+        if (c === g) { found = true; break; }
+        closed[c] = 1;
+        const i = c % N, j = Math.floor(c / N);
+        for (let dj = -1; dj <= 1; dj++) {
+          for (let di = -1; di <= 1; di++) {
+            if (!di && !dj) continue;
+            const ni = i + di, nj = j + dj;
+            if (ni < 0 || nj < 0 || ni >= N || nj >= N) continue;
+            const n = nj * N + ni;
+            if (closed[n] || !can(c, n)) continue;
+            if (di && dj && (!can(c, j * N + ni) || !can(c, nj * N + i))) continue;
+            const ng = gs[c] + (di && dj ? 1.414 : 1);
+            if (ng < gs[n]) {
+              gs[n] = ng; from[n] = c;
+              push(n, ng + hEst(n));
+            }
+          }
+        }
+      }
+      if (!found) return null;
+      const cells = [];
+      for (let c = g; c >= 0; c = from[c]) cells.push(c);
+      cells.reverse();
+      const pts = cells.map((c) => [cx(c), cz(c)]);
+      // 끝점은 누른 곳 그대로 (갈 수 있으면)
+      if (g === cellOf(tx, tz)) pts[pts.length - 1] = [tx, tz];
+      // 곧게 갈 수 있는 곳은 건너뛰어 길을 다듬어요
+      const out = [];
+      let cur = [sx, sz], k = 0;
+      while (k < pts.length - 1) {
+        let far = k + 1;
+        for (let m = pts.length - 1; m > k + 1; m--) {
+          if (line(cur[0], cur[1], pts[m][0], pts[m][1])) { far = m; break; }
+        }
+        out.push(pts[far]);
+        cur = pts[far];
+        k = far;
+      }
+      if (!out.length) out.push(pts[pts.length - 1]);
+      return out;
+    }
+    return { find };
+  })();
 
   /* ---- 이름표 ---- */
   function makeTag(text, kind) {
     const el = document.createElement('div');
-    el.className = 'tag' + (kind === 'npc' ? ' is-npc' : ' is-room');
+    el.className = 'tag' + (kind === 'npc' ? ' is-npc' : kind === 'spot' ? ' is-spot' : ' is-room');
     el.textContent = text;
     labelLayer.appendChild(el);
     return el;
@@ -1310,6 +1485,7 @@
   tags.forEach(function (t) { t.el = makeTag(t.text, 'room'); });
   doctor.tag = makeTag('원장', 'npc');
   nurse.tag = makeTag('간호조무사', 'npc');
+  SPOTS.forEach(function (sp) { sp.el = makeTag(sp.kind === 'sit' ? '앉기' : '눕기', 'spot'); });
 
   /* ---- 김 ---- */
   const steam = [];
@@ -1361,14 +1537,18 @@
   // 화면 끌기: 둘러보기, 두 손가락: 가까이 · 멀리
   const pointers = new Map();
   let pinch = 0;
+  let tap = null; // 짧게 누른 것인지 보려고 시작점을 기억해요
   canvas.addEventListener('pointerdown', function (e) {
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), far: 0 };
+    else tap = null;
     if (pointers.size === 2) pinch = pinchDist();
   });
   canvas.addEventListener('pointermove', function (e) {
     const p = pointers.get(e.pointerId);
     if (!p) return;
+    if (tap && tap.id === e.pointerId) tap.far = Math.max(tap.far, Math.hypot(e.clientX - tap.x, e.clientY - tap.y));
     if (pointers.size === 1) {
       cam.yaw -= (e.clientX - p.x) * 0.007;
       cam.pitch = clamp(cam.pitch + (e.clientY - p.y) * 0.005, 0.08, 1.35);
@@ -1384,7 +1564,15 @@
     pointers.delete(e.pointerId);
     pinch = 0;
   }
-  canvas.addEventListener('pointerup', pointerEnd);
+  canvas.addEventListener('pointerup', function (e) {
+    const t = tap;
+    tap = null;
+    pointerEnd(e);
+    if (t && t.id === e.pointerId && t.far < 10 && performance.now() - t.t < 450) {
+      const r = canvas.getBoundingClientRect();
+      onTap(e.clientX - r.left, e.clientY - r.top);
+    }
+  });
   canvas.addEventListener('pointercancel', pointerEnd);
   function pinchDist() {
     const a = Array.from(pointers.values());
@@ -1400,15 +1588,124 @@
   window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
   window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
 
+  /* ---- 눌러서 가기 ---- */
+  const view = { eye: [0, 0, 0], target: [0, 0, 0], fov: 1, vp: null };
+  let route = null, goalSpot = null, marker = null, stuck = 0, bestD = Infinity;
+
+  function screenRay(sx, sy) {
+    const w = W / DPR, h = H / DPR, aspect = w / h;
+    const nx = (sx / w) * 2 - 1, ny = 1 - (sy / h) * 2;
+    const e = view.eye, c = view.target;
+    let fx = c[0] - e[0], fy = c[1] - e[1], fz = c[2] - e[2];
+    let l = Math.hypot(fx, fy, fz); fx /= l; fy /= l; fz /= l;
+    let rx = -fz, rz = fx;
+    l = Math.hypot(rx, rz); rx /= l; rz /= l;
+    const ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy;
+    const t = Math.tan(view.fov / 2);
+    let dx = fx + rx * nx * t * aspect + ux * ny * t;
+    let dy = fy + uy * ny * t;
+    let dz = fz + rz * nx * t * aspect + uz * ny * t;
+    l = Math.hypot(dx, dy, dz);
+    return [dx / l, dy / l, dz / l];
+  }
+  // 누른 곳의 바닥을 찾아요. 가구나 벽에 닿으면 그 앞에서 멈춰요.
+  function pickGround(sx, sy) {
+    const d = screenRay(sx, sy), e = view.eye;
+    for (let s = 0.3; s < 80; s += 0.05) {
+      const x = e[0] + d[0] * s, y = e[1] + d[1] * s, z = e[2] + d[2] * s;
+      if (y < 2.4 && blockedAt(x, z, 0)) return [x - d[0] * 0.35, z - d[2] * 0.35];
+      if (y <= heightAt(x, z) + 0.01) return [x, z];
+    }
+    return null;
+  }
+  function onTap(sx, sy) {
+    if (!view.vp) return;
+    // 자리 이름표 가까이를 누르면 그 자리로 가요
+    let pick = null, pd = 44;
+    SPOTS.forEach(function (sp) {
+      if (sp === player.spot || Math.hypot(sp.x - player.x, sp.z - player.z) > 14) return;
+      const q = project(view.vp, sp.tagPos);
+      if (!q) return;
+      const d = Math.hypot(q[0] - sx, q[1] - sy);
+      if (d < pd) { pd = d; pick = sp; }
+    });
+    const g = pick ? null : pickGround(sx, sy);
+    if (!pick && g) {
+      SPOTS.forEach(function (sp) {
+        if (sp !== player.spot && Math.hypot(sp.tagPos[0] - g[0], sp.tagPos[2] - g[1]) < 0.6) pick = sp;
+      });
+    }
+    if (!pick && !g) return;
+    if (player.spot) standUp();
+    const tx = pick ? pick.a[0] : g[0], tz = pick ? pick.a[1] : g[1];
+    const path = NAV.find(player.x, player.z, tx, tz);
+    if (!path) {
+      note('거기는 갈 수 없어요');
+      return;
+    }
+    route = path;
+    goalSpot = pick;
+    marker = { x: path[path.length - 1][0], z: path[path.length - 1][1], t: 0 };
+    stuck = 0; bestD = Infinity;
+    hideHint();
+  }
+  function cancelRoute() {
+    route = null; goalSpot = null; marker = null;
+  }
+
+  /* ---- 앉기 · 눕기 ---- */
+  player.spot = null;
+  function sitDown(sp) {
+    player.spot = sp;
+    note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
+  }
+  function standUp() {
+    const sp = player.spot;
+    player.spot = null;
+    player.lie = false;
+    if (!sp) return;
+    player.x = sp.a[0]; player.z = sp.a[1];
+    player.y = heightAt(player.x, player.z);
+    player.sit = 0;
+  }
+
+  /* ---- 짧은 안내 ---- */
+  let noteTimer = 0;
+  function hideHint() {
+    if (!moved) {
+      moved = true;
+      hint.classList.add('is-gone');
+    }
+  }
+  function note(text) {
+    moved = true;
+    hint.textContent = text;
+    hint.classList.remove('is-gone');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(function () { hint.classList.add('is-gone'); }, 2600);
+  }
+
   document.getElementById('resetBtn').addEventListener('click', function () {
+    if (player.spot) standUp();
+    cancelRoute();
     resetPlayer();
     cam.tx = player.x; cam.tz = player.z;
-    if (window.RobinApp && typeof window.RobinApp.toast === 'function') window.RobinApp.toast('대문 앞으로 왔어요');
+    if (window.RobinApp && typeof window.RobinApp.toast === 'function') window.RobinApp.toast('처음 자리로 왔어요');
   });
 
   /* ======================================================================
    * 14. 움직임
    * ==================================================================== */
+
+  const PR = 0.26;
+  const canGo = (x, z) => !blockedAt(x, z, PR) && heightAt(x, z) - player.y < 0.36 && Math.abs(x) < 60 && Math.abs(z) < 60;
+  function stepPlayer(mx, mz, speed, dt) {
+    const nx = player.x + mx * speed * dt, nz = player.z + mz * speed * dt;
+    if (canGo(nx, player.z)) player.x = nx;
+    if (canGo(player.x, nz)) player.z = nz;
+    player.yaw = angleLerp(player.yaw, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
+    player.phase += dt * speed * 4.6;
+  }
 
   function updatePlayer(dt) {
     let ix = joy.x, iy = joy.y;
@@ -1419,27 +1716,53 @@
     const amt = Math.min(1, Math.hypot(ix, iy));
     const k = 1 - Math.exp(-dt * 8);
     if (amt > 0.08) {
-      if (!moved) {
-        moved = true;
-        hint.classList.add('is-gone');
-      }
+      hideHint();
+      if (player.spot) standUp();
+      if (route) cancelRoute();
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw);
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      mx /= l; mz /= l;
-      const speed = 2.6 * amt;
-      const nx = player.x + mx * speed * dt, nz = player.z + mz * speed * dt;
-      const R = 0.26;
-      const canGo = (x, z) => !blockedAt(x, z, R) && heightAt(x, z) - player.y < 0.36 && Math.abs(x) < 60 && Math.abs(z) < 60;
-      if (canGo(nx, player.z)) player.x = nx;
-      if (canGo(player.x, nz)) player.z = nz;
-      player.yaw = angleLerp(player.yaw, Math.atan2(mx, mz), 1 - Math.exp(-dt * 12));
+      stepPlayer(mx / l, mz / l, 2.6 * amt, dt);
       player.walk = lerp(player.walk, amt, k);
-      player.phase += dt * speed * 4.6;
+    } else if (player.spot) {
+      // 자리에 앉거나 누워 있어요
+      const sp = player.spot, ks = 1 - Math.exp(-dt * 7);
+      player.x = lerp(player.x, sp.x, ks);
+      player.z = lerp(player.z, sp.z, ks);
+      player.yaw = angleLerp(player.yaw, sp.yaw, ks);
+      player.walk = lerp(player.walk, 0, k);
+      if (sp.kind === 'sit') {
+        player.sit = lerp(player.sit, 1, ks);
+        player.y = lerp(player.y, sp.top - 0.42, ks);
+      } else {
+        player.lie = true;
+        player.sit = 0;
+        player.lieY = sp.top + 0.14;
+        player.y = sp.base;
+      }
+      return;
+    } else if (route) {
+      const wp = route[0];
+      const dx = wp[0] - player.x, dz = wp[1] - player.z, d = Math.hypot(dx, dz);
+      if (d < 0.12) {
+        route.shift();
+        bestD = Infinity; stuck = 0;
+        if (!route.length) {
+          const sp = goalSpot;
+          cancelRoute();
+          if (sp) sitDown(sp);
+        }
+      } else {
+        stepPlayer(dx / d, dz / d, Math.min(2.4, d * 4 + 0.6), dt);
+        player.walk = lerp(player.walk, 1, k);
+        // 오래 못 다가가면 멈춰요
+        if (d < bestD - 0.02) { bestD = d; stuck = 0; } else if ((stuck += dt) > 1.2) cancelRoute();
+      }
     } else {
       player.walk = lerp(player.walk, 0, k);
     }
+    player.sit = lerp(player.sit, 0, k);
     player.y = lerp(player.y, heightAt(player.x, player.z), 1 - Math.exp(-dt * 16));
   }
 
@@ -1450,7 +1773,13 @@
     cam.ty = lerp(cam.ty, player.y + 1.3, k);
   }
 
+  let indoor = 0; // 건물 안에 있는 정도 0~1
   function updateRoofs(dt) {
+    let inside = false;
+    ROOFS.forEach(function (r) {
+      if (player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1 && player.y > 0.45) inside = true;
+    });
+    indoor = lerp(indoor, inside ? 1 : 0, 1 - Math.exp(-dt * 3));
     ROOFS.forEach(function (r) {
       const inside = player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1 && player.y > 0.45;
       r.alpha = lerp(r.alpha, inside ? 0.12 : 1, 1 - Math.exp(-dt * 5));
@@ -1512,6 +1841,10 @@
     blankets.forEach(function (bl) {
       out.push([GEO.cube, M.chain(M.T(bl[0], FLOOR + 0.8, bl[1] + 0.45), M.S(0.82, 0.14, 1.2)), C.sage]);
     });
+    if (marker) {
+      const r = 0.34 + Math.sin(time * 6) * 0.05;
+      out.push([GEO.cyl, M.chain(M.T(marker.x, heightAt(marker.x, marker.z) + 0.03, marker.z), M.S(r, 0.02, r)), [0.98, 0.8, 0.42]]);
+    }
     return out;
   }
 
@@ -1567,13 +1900,22 @@
     gl.enableVertexAttribArray(2);
     boundMesh = null;
 
-    const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
-    const eye = [cam.tx + Math.sin(cam.yaw) * cp * cam.dist, cam.ty + sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist];
+    // 마당 안에서는 카메라가 대문 지붕 뒤로 빠지지 않게 더 위에서 내려다봐요
+    let pitch = lerp(cam.pitch, Math.max(cam.pitch, 1.0), indoor);
+    const dist = lerp(cam.dist, Math.min(cam.dist, 6.2), indoor);
+    const back = Math.cos(cam.yaw);
+    if (cam.tz < 9.6 && Math.abs(cam.tx) < 12 && back > 0.05) {
+      const room = (9.3 - cam.tz) / back;
+      if (dist * Math.cos(pitch) > room) pitch = Math.min(1.4, Math.acos(clamp(room / dist, 0, 1)));
+    }
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const eye = [cam.tx + Math.sin(cam.yaw) * cp * dist, cam.ty + sp * dist, cam.tz + Math.cos(cam.yaw) * cp * dist];
     eye[1] = Math.max(eye[1], 0.4);
     const aspect = W / H;
     const proj = M.persp(aspect < 1 ? 1.05 : 0.85, aspect, 0.1, 400);
-    const view = M.lookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
-    const vp = M.mul(proj, view);
+    const look = M.lookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+    const vp = M.mul(proj, look);
+    view.eye = eye; view.target = [cam.tx, cam.ty, cam.tz]; view.fov = aspect < 1 ? 1.05 : 0.85; view.vp = vp;
 
     const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, vp);
@@ -1641,6 +1983,11 @@
       const d = Math.hypot(t.pos[0] - player.x, t.pos[2] - player.z);
       placeTag(t.el, vp, t.pos, clamp((11 - d) / 4, 0, 1));
     });
+    SPOTS.forEach(function (sp) {
+      const d = Math.hypot(sp.tagPos[0] - player.x, sp.tagPos[2] - player.z);
+      const show = sp === player.spot || sp === goalSpot || (player.spot && d < 2.2) ? 0 : 1;
+      placeTag(sp.el, vp, sp.tagPos, clamp((6.5 - d) / 2, 0, 1) * show);
+    });
     [doctor, nurse].forEach(function (n) {
       const d = Math.hypot(n.x - player.x, n.z - player.z);
       const headY = n.y - n.sit * 0.24 + 2.0;
@@ -1651,6 +1998,139 @@
   /* ======================================================================
    * 16. 돌리기
    * ==================================================================== */
+
+  /* ---- 소리 (파일 없이 그 자리에서 만들어요) ---- */
+  const Sound = (function () {
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    let ctx = null, master = null, on = false;
+    let windGain, windFilter, boilGain, nextChime = 0, nextBird = 0, nextBubble = 0;
+
+    function noise(sec, brown) {
+      const len = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+      let v = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (brown) { v = (v + 0.02 * w) / 1.02; d[i] = v * 3.5; } else d[i] = w;
+      }
+      return buf;
+    }
+    function loop(buf) {
+      const src = ctx.createBufferSource();
+      src.buffer = buf; src.loop = true; src.start();
+      return src;
+    }
+    function build() {
+      master = ctx.createGain();
+      master.gain.value = 0;
+      master.connect(ctx.destination);
+      // 바람
+      windFilter = ctx.createBiquadFilter();
+      windFilter.type = 'lowpass'; windFilter.frequency.value = 450; windFilter.Q.value = 0.6;
+      windGain = ctx.createGain(); windGain.gain.value = 0;
+      loop(noise(6, true)).connect(windFilter);
+      windFilter.connect(windGain); windGain.connect(master);
+      // 약탕 끓는 소리 바탕
+      const bf = ctx.createBiquadFilter();
+      bf.type = 'bandpass'; bf.frequency.value = 700; bf.Q.value = 0.9;
+      boilGain = ctx.createGain(); boilGain.gain.value = 0;
+      loop(noise(3, false)).connect(bf);
+      bf.connect(boilGain); boilGain.connect(master);
+    }
+    function tone(t, freq, peak, decay, type, glideTo, glideTime) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (glideTo) o.frequency.exponentialRampToValueAtTime(glideTo, t + glideTime);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+      o.connect(g); g.connect(master);
+      o.start(t); o.stop(t + decay + 0.05);
+    }
+    // 풍경: 맑은 쇳소리 몇 겹
+    function chime(t, vol) {
+      const f = [880, 988, 1175, 1319][Math.floor(Math.random() * 4)];
+      const n = 1 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < n; i++) {
+        const tt = t + i * rnd(0.25, 0.6);
+        tone(tt, f, 0.05 * vol, 3.2);
+        tone(tt, f * 2.76, 0.018 * vol, 1.6);
+        tone(tt, f * 5.4, 0.008 * vol, 0.8);
+      }
+    }
+    // 새소리: 짧게 올라가는 휘파람 몇 번
+    function bird(t) {
+      const n = 2 + Math.floor(Math.random() * 3), base = rnd(2400, 3400);
+      for (let i = 0; i < n; i++) {
+        const tt = t + i * rnd(0.12, 0.2);
+        tone(tt, base, 0.025, 0.12, 'sine', base * rnd(1.25, 1.5), 0.08);
+      }
+    }
+    function bubble(t, lv) {
+      const f = rnd(160, 420);
+      tone(t, f, 0.05 * lv, 0.07, 'sine', f * 1.8, 0.05);
+    }
+
+    return {
+      get on() { return on; },
+      start() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!ctx) { ctx = new AC(); build(); }
+        if (ctx.state !== 'running') ctx.resume();
+        on = true;
+        master.gain.setTargetAtTime(0.9, ctx.currentTime, 0.5);
+        return true;
+      },
+      stop() {
+        on = false;
+        if (ctx) master.gain.setTargetAtTime(0, ctx.currentTime, 0.2);
+      },
+      pause(hidden) {
+        if (!ctx) return;
+        if (hidden) ctx.suspend(); else if (on) ctx.resume();
+      },
+      update(time, outdoor, boil) {
+        if (!on || !ctx) return;
+        const t = ctx.currentTime;
+        const gust = 0.65 + 0.25 * Math.sin(time * 0.13) + 0.1 * Math.sin(time * 0.47);
+        windGain.gain.setTargetAtTime((outdoor ? 0.2 : 0.07) * gust, t, 0.6);
+        windFilter.frequency.setTargetAtTime(320 + 280 * gust, t, 0.6);
+        boilGain.gain.setTargetAtTime(0.035 * boil, t, 0.3);
+        if (t > nextChime) {
+          if (nextChime) chime(t, outdoor ? 1 : 0.5);
+          nextChime = t + rnd(6, 15) / (0.6 + gust * 0.6);
+        }
+        if (t > nextBird) {
+          if (nextBird && outdoor) bird(t);
+          nextBird = t + rnd(7, 18);
+        }
+        if (boil > 0.05 && t > nextBubble) {
+          bubble(t, boil);
+          nextBubble = t + rnd(0.04, 0.22);
+        }
+      },
+    };
+  })();
+
+  const soundBtn = document.getElementById('soundBtn');
+  soundBtn.addEventListener('click', function () {
+    if (Sound.on) Sound.stop();
+    else if (!Sound.start()) {
+      note('이 기기에서는 소리를 낼 수 없어요');
+      return;
+    }
+    soundBtn.textContent = Sound.on ? '소리 끄기' : '소리 켜기';
+    soundBtn.setAttribute('aria-pressed', Sound.on ? 'true' : 'false');
+  });
+
+  function updateSound(time) {
+    if (!Sound.on) return;
+    const outdoor = !ROOFS.some(function (r) { return r.alpha < 0.6; });
+    let near = Infinity;
+    steamSources.forEach(function (sp) { near = Math.min(near, Math.hypot(sp[0] - player.x, sp[2] - player.z)); });
+    Sound.update(time, outdoor, clamp(1 - (near - 1) / 6, 0, 1));
+  }
 
   let last = performance.now();
   let running = true;
@@ -1666,11 +2146,13 @@
     updateCamera(dt);
     updateRoofs(dt);
     updateSteam(dt);
+    updateSound(time);
     render(time);
     requestAnimationFrame(frame);
   }
 
   document.addEventListener('visibilitychange', function () {
+    Sound.pause(document.hidden);
     if (document.hidden) {
       running = false;
     } else if (!running) {

@@ -13,7 +13,10 @@
   <div class="rk-app rk-phone">
     <header class="rk-top">
       <h1 class="rk-title">메타버스 한의원</h1>
-      <button type="button" class="rk-btn top-btn" id="resetBtn">대문으로</button>
+      <div class="top-actions">
+        <button type="button" class="rk-btn top-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
+        <button type="button" class="rk-btn top-btn" id="resetBtn">처음으로</button>
+      </div>
     </header>
     <main class="rk-body stage-body">
       <div class="stage" id="stage">
@@ -22,7 +25,7 @@
         <div class="joy" id="joy" aria-label="걷기 손잡이">
           <div class="joy-knob" id="joyKnob"></div>
         </div>
-        <p class="hint rk-card" id="hint">왼쪽 아래 손잡이로 걸어요. 화면을 끌면 둘러볼 수 있어요.</p>
+        <p class="hint rk-card" id="hint">바닥을 누르면 걸어가요. 의자나 침상을 누르면 앉거나 누워요.</p>
         <div class="rk-empty nogl" id="nogl" hidden>이 기기에서는 3D 화면을 보여 줄 수 없어요.</div>
       </div>
     </main>
