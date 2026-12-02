@@ -760,7 +760,7 @@
       if (x > FENCE.x0 - 1 && x < FENCE.x1 + 1 && z > FENCE.z0 - 1 && z < FENCE.z1 + 1) continue;
       box(b, x, 0.005, z, rr(1, 4), 0.01, rr(1, 4), rand() < 0.5 ? C.grass2 : shade(C.grass, 1.06), 0, rr(0, 3));
     }
-    boxUp(b, FENCE.x0, FENCE.x1, FENCE.z0, FENCE.z1, 0, 0.03, C.sand);
+    boxUp(b, FENCE.x0, FENCE.x1, FENCE.z0, FENCE.z1, 0, 0.03, C.grass);
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2 + rr(-0.1, 0.1), r = rr(90, 110);
       ball(b, 11 + Math.cos(a) * r, -4, Math.sin(a) * r, rr(45, 65), rr(20, 32), rr(32, 48), rand() < 0.5 ? C.hill : C.hill2);
@@ -801,6 +801,33 @@
     addCamWall(-2.4, 2.4, 2.4, 3.8, GZ - 1.2, GZ + 1.2);
     box(b, -1.85, 1.35, GZ + 0.55, 0.08, 2.3, 0.75, C.woodDark);
     box(b, 1.85, 1.35, GZ + 0.55, 0.08, 2.3, 0.75, C.woodDark);
+
+    // 기존 디딤돌 바로 아래에 베이지 흙길을 깔아요.
+    function path(x, z, dx, dz, length, y, width) {
+      const geo = { pos: [], nor: [], idx: [], col: [] };
+      const steps = Math.ceil(length * 2);
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps * length;
+        const edge = Math.min(1, 0.5 + t * 2, 0.5 + (length - t) * 2);
+        const half = width * (0.92 + Math.sin(t * 1.7) * 0.08) * edge;
+        const bend = Math.sin(t * 0.84) * 0.12;
+        for (let j = 0; j < 4; j++) {
+          const across = [-1, -0.74, 0.74, 1][j] * half + bend;
+          geo.pos.push(x + dx * t - dz * across, y, z + dz * t + dx * across);
+          geo.nor.push(0, 1, 0);
+          geo.col.push(...(j === 0 || j === 3 ? C.grass : C.sand));
+          if (i < steps && j < 3) {
+            const k = i * 4 + j;
+            geo.idx.push(k, k + 1, k + 5, k, k + 5, k + 4);
+          }
+        }
+      }
+      b.add(geo, M.ident());
+    }
+    path(0, GZ + 5.9, 0, -1, 5.9, 0.015, 1.09);
+    path(0, GZ, 0, -1, GZ + 9.55, 0.034, 1.14);
+    path(-0.74, 13.7, -1, 0, 6.2, 0.037, 0.66);
+    path(0.75, 10.2, 1, 0, 32.5, 0.037, 0.72);
 
     /* ---- 디딤돌 길 ---- */
     for (let z = GZ + 5.2, i = 0; z > GZ + 0.6; z -= 0.95, i++) cyl(b, (i % 2 ? 0.15 : -0.15), 0.05, z, rr(0.34, 0.4), 0.06, C.stone, 0.08);
@@ -1240,7 +1267,10 @@
     for (let r = 0; r < 5; r++) {
       for (let x = -12.2; x < -7.6; x += 0.42) {
         const z = -2.7 + r * 1.05;
-        ball(b, x + rr(-0.05, 0.05), 0.3, z, 0.26, 0.32, 0.26, r % 2 ? C.leaf2 : C.herbLeaf, 0.15);
+        const cx = x + rr(-0.05, 0.05);
+        for (let side = -1; side <= 1; side += 2) {
+          b.add(GEO.detail, M.chain(M.T(cx + side * 0.072, 0.26, z), M.RZ(-side * 0.54), M.S(0.16, 0.28, 0.19)), side > 0 || r % 2 ? C.leaf2 : C.herbLeaf, 0.12);
+        }
         if (rand() < 0.4) ball(b, x, 0.5, z, 0.09, 0.08, 0.09, r % 2 ? C.white : C.flowerPurple);
       }
     }
@@ -1277,11 +1307,28 @@
         ball(b, x, 0.47, z, 0.12, 0.1, 0.12, [C.flowerPink, C.flowerYellow, C.flowerPurple][Math.floor(rand() * 3)]);
       }
     });
-    // 잔디 조금
-    for (let i = 0; i < 70; i++) {
-      const x = rr(-14, 44), z = rr(-8, 17);
-      if (Math.abs(x) < 0.9 || (x > 14 && x < 24 && z < 9.6) || (x > 26 && z < 8.5)) continue;
-      b.add(GEO.cyl, M.chain(M.T(x, 0.04, z), M.S(rr(0.25, 0.5), 0.02, rr(0.25, 0.5))), rand() < 0.5 ? C.grass2 : C.grass, 0.1);
+    // 길 가장자리와 담장 앞에 작은 풀, 꽃, 돌을 모아 놓아요.
+    const flowers = [C.flowerPink, C.flowerYellow, C.flowerPurple];
+    for (let i = 0; i < 72; i++) {
+      const x = i < 40 ? rr(1.7, 5.5) * (i % 2 ? -1 : 1) : rr(-14, 43);
+      const z = i < 40 ? rr(-8, GZ + 5.8) : rr(6, 17);
+      if (blockedAt(x, z, 0.22) || heightAt(x, z) > 0.03 || Math.abs(x) < 1.65) continue;
+      if (Math.abs(z - 10.2) < 1.1 || Math.abs(z - 13.7) < 0.9) continue;
+      const y = z < GZ ? 0.03 : 0;
+      if (i % 7 === 0) {
+        ball(b, x, y + 0.035, z, 0.23, 0.13, 0.17, C.stone);
+        continue;
+      }
+      for (let j = -1; j <= 1; j++) {
+        b.add(GEO.detail, M.chain(M.T(x + j * 0.053, y + 0.075, z), M.RZ(-0.42 * j), M.S(0.074, 0.16 + (1 - Math.abs(j)) * 0.06, 0.067)), i % 2 ? C.herbLeaf : C.leaf);
+      }
+      if (i % 3 === 0) {
+        for (let j = 0; j < 4; j++) {
+          const a = j * Math.PI / 2;
+          b.add(GEO.detail, M.chain(M.T(x + Math.cos(a) * 0.041, y + 0.19, z + Math.sin(a) * 0.041), M.S(0.08, 0.06, 0.08)), flowers[i % 9 / 3]);
+        }
+        b.add(GEO.detail, M.chain(M.T(x, y + 0.219, z), M.S(0.066, 0.042, 0.066)), C.white);
+      }
     }
   }
 
@@ -1301,35 +1348,31 @@
   }
 
   function tree(b, x, z) {
-    b.add(GEO.cyl, M.chain(M.T(x, 1.2, z), M.RZ(0.08), M.S(0.42, 2.4, 0.42)), C.bark);
-    const limbs = [[0.7, 0.4, -0.5], [-0.6, 0.6, 0.6], [0.2, 0.5, 0.8], [-0.3, 0.7, -0.7]];
-    limbs.forEach(function (l) {
-      const len = 1.5;
-      const ang = Math.atan2(Math.hypot(l[0], l[2]), l[1]);
-      const yaw = Math.atan2(l[0], l[2]);
-      b.add(GEO.cyl, M.chain(M.T(x + 0.1, 2.3, z), M.RY(yaw), M.RX(ang), M.T(0, len / 2, 0), M.S(0.18, len, 0.18)), C.bark);
+    ball(b, x, 1.15, z, 0.50, 2.6, 0.49, C.bark);
+    const canopy = [
+      [0, 3.24, -0.34, 2.64, 2.25, 2.44, C.leaf],
+      [-0.92, 2.82, 0.20, 2.03, 1.67, 1.96, C.leaf],
+      [0.95, 3.00, 0.34, 2.15, 1.80, 1.92, C.leaf2],
+      [-0.24, 3.94, 0.21, 2.13, 1.63, 1.98, C.leaf2],
+    ];
+    canopy.forEach(function (p) {
+      ball(b, x + p[0], p[1], z + p[2], p[3], p[4], p[5], p[6]);
     });
-    const canopy = [];
-    for (let i = 0; i < 9; i++) {
-      const a = rr(0, Math.PI * 2), r = rr(0.2, 1.6);
-      const cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r, cy = rr(3.1, 4.3);
-      const s = rr(1.4, 2.1);
-      ball(b, cx, cy, cz, s, s * 0.8, s, rand() < 0.5 ? C.leaf : C.leaf2, 0.08);
-      canopy.push([cx, cy, cz, s]);
-    }
-    for (let i = 0; i < 26; i++) {
-      const c = canopy[i % canopy.length];
-      const a = rr(0, Math.PI * 2), e = rr(-0.6, 0.5);
-      const r = c[3] * 0.5;
-      ball(b, c[0] + Math.cos(a) * Math.cos(e) * r, c[1] + Math.sin(e) * r * 0.8, c[2] + Math.sin(a) * Math.cos(e) * r, 0.17, 0.16, 0.17, C.persimmon);
-    }
+    const fruit = [
+      [-1.32, 2.69, 1.04], [-0.75, 2.48, 1.11], [-1.86, 2.97, 0.51],
+      [0.34, 2.63, 1.04], [0.94, 2.81, 1.25], [1.52, 2.69, 1.08],
+      [0.73, 3.20, -1.32], [-0.41, 2.91, -1.48], [-0.32, 3.64, 1.14],
+    ];
+    fruit.forEach(function (p) {
+      ball(b, x + p[0], p[1], z + p[2], 0.26, 0.22, 0.26, C.persimmon);
+    });
   }
 
   function pine(b, x, z, s) {
-    b.add(GEO.cyl, M.chain(M.T(x, 1.0 * s, z), M.RZ(0.12), M.S(0.36 * s, 2.0 * s, 0.36 * s)), C.bark);
-    b.add(GEO.cyl, M.chain(M.T(x - 0.2 * s, 2.6 * s, z), M.RZ(-0.25), M.S(0.28 * s, 1.6 * s, 0.28 * s)), C.bark);
-    [[0, 3.2, 0, 2.6], [0.8, 2.7, 0.3, 1.8], [-0.9, 3.6, -0.2, 2.0], [0.2, 4.1, 0.1, 1.6]].forEach(function (p) {
-      ball(b, x + p[0] * s, p[1] * s, z + p[2] * s, p[3] * s, 0.7 * s, p[3] * 0.85 * s, C.pine, 0.1);
+    ball(b, x, 1.20 * s, z, 0.46 * s, 2.65 * s, 0.44 * s, C.bark);
+    [[0.11, 2.05, 2.65, 1.35], [-0.12, 2.75, 2.25, 1.30], [0.08, 3.38, 1.76, 1.26], [0, 3.94, 1.23, 1.24]].forEach(function (p, i) {
+      const color = shade(C.pine, 1 + i * 0.08);
+      ball(b, x + p[0] * s, p[1] * s, z, p[2] * s, p[3] * s, p[2] * 0.88 * s, color);
     });
   }
 
