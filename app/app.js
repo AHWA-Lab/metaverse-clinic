@@ -1775,6 +1775,7 @@
   if (!gl) {
     document.getElementById('nogl').hidden = false;
     document.getElementById('joy').hidden = true;
+    document.getElementById('lookJoy').hidden = true;
     document.getElementById('hint').hidden = true;
     return;
   }
@@ -2957,6 +2958,33 @@
   });
   joyEl.addEventListener('pointerup', joyEnd);
   joyEl.addEventListener('pointercancel', joyEnd);
+  // 오른쪽 손잡이: 화면 방향 돌리기 (좌우 = 돌기, 위아래 = 올려다보기 · 내려다보기)
+  const look = { x: 0, y: 0, id: null };
+  const lookEl = document.getElementById('lookJoy'), lookKnob = document.getElementById('lookKnob');
+  function lookMove(e) {
+    const r = lookEl.getBoundingClientRect();
+    let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2), dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+    const l = Math.hypot(dx, dy);
+    if (l > 1) { dx /= l; dy /= l; }
+    look.x = dx; look.y = dy;
+    lookKnob.style.transform = 'translate(' + dx * 34 + 'px,' + dy * 34 + 'px)';
+  }
+  function lookEnd() { look.id = null; look.x = 0; look.y = 0; lookKnob.style.transform = ''; }
+  lookEl.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); e.stopPropagation();
+    look.id = e.pointerId;
+    lookEl.setPointerCapture(e.pointerId);
+    lookMove(e);
+  });
+  lookEl.addEventListener('pointermove', function (e) { if (e.pointerId === look.id) lookMove(e); });
+  lookEl.addEventListener('pointerup', lookEnd);
+  lookEl.addEventListener('pointercancel', lookEnd);
+  function applyLook(dt) {
+    if (look.id == null || (Math.abs(look.x) < 0.08 && Math.abs(look.y) < 0.08)) return;
+    camTouched = performance.now();
+    cam.yaw -= look.x * Math.abs(look.x) * 2.6 * dt;
+    cam.pitch = clamp(cam.pitch + look.y * Math.abs(look.y) * 1.6 * dt, -0.45, 1.35);
+  }
 
   // 화면 끌기: 둘러보기, 두 손가락: 가까이 · 멀리
   const pointers = new Map();
@@ -3427,6 +3455,7 @@
       }
     }
     if (player.dash > 0) player.dash -= dt;
+    applyLook(dt);
     keepInWorld();
     let ix = joy.x, iy = joy.y;
     if (keys.w || keys.arrowup) iy -= 1;

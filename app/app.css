@@ -170,6 +170,11 @@ body {
   touch-action: none;
 }
 
+.joy-look {
+  left: auto;
+  right: 20px;
+}
+
 .joy-knob {
   position: absolute;
   left: 50%;
