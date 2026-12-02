@@ -665,7 +665,37 @@
     { kind: 'lecture', title: '오늘의 밈 강의', color: '#2e6b55', lines: ['매일 새 밈을 골라요', '오늘의 밈'] },
     { kind: 'herb', title: '한약재 이야기', color: '#9a5b2e', lines: ['감초', '단맛이 나는 뿌리예요', '약재실에서 볼 수 있어요'] },
     { kind: 'event', title: '이번 달 행사', color: '#5d5aa0', lines: ['준비 중이에요', '곧 여기에 알려 드릴게요'] },
+    { kind: 'devlog', title: '개발일지', color: '#3a6f8f', lines: [] },
   ];
+  // 개발일지 (알림판 네 번째 포스터, 크게 보면 전체 목록). 글은 docs/개발일지/ 와 같게 맞춰요
+  const DEVLOG = {
+    version: '0.4.0', date: '2026년 12월 3일',
+    items: [
+      '바라보는 사물이 빛나면 E 키나 클릭으로 써요',
+      '방 이름을 문 위 현판으로 걸었어요',
+      '뒤뜰에 진료동을 짓고 회랑으로 이었어요',
+      '진료실 의사 자리에 앉으면 가운을 입어요',
+      '현판에 내 이름이 걸려요',
+      '대시 · 휘두르기 · 넉백, 숨은 벽 오르기',
+      '지붕 위를 걸어 꼭대기까지 가요',
+      '따뜻한 파스텔 그림으로 바꿨어요',
+      '낮은 물건은 뛰어넘거나 올라서요',
+      '접수 데스크에서 진료등록 · 취소',
+      '대청 벽 진료명단, 진료실 환자 호출',
+      '이름표에 한의사 · 한의대생, 등에 KMCA · AJ',
+      '명상실과 요가실을 열었어요',
+      '요가 선생 동작을 따라 해요',
+      '앉은 손님에게 인사하면 자리를 비켜 줘요',
+      '대문에 亞華한의원 현판을 걸었어요',
+      '원장실을 새로 꾸몄어요',
+      '벽과 지붕 사이 틈을 메웠어요',
+      '알림판 포스터를 크게 볼 수 있어요',
+      '접수처 간호조무사가 맞아 줘요',
+      '강의실은 잠시 떼어 놓았어요',
+    ],
+    before: ['0.3.0  12월 2일  맵 넓히기 · 치료실 · 밈 강의', '0.2.0  12월 1일  앉기 · 눕기 · 소리', '0.1.0  12월 1일  한옥 한의원 첫 모습'],
+  };
+  POSTERS[3].lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
   const ROOFTOP = { x0: 34.2, x1: 35.8, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85, cz: -8.0 };
   // 강의실은 잠시 떼어 놓았어요. 다른 곳에 다시 붙일 때 true 로 (위치는 HALL 을 옮겨요)
@@ -2209,15 +2239,15 @@
     const meme = memeOfDay(day)[0];
     POSTERS.forEach(function (ps, i) {
       ctx.save();
-      ctx.translate(POSTER_CX(i), POSTER_CY); ctx.rotate([-0.035, 0.02, -0.015][i]);
+      ctx.translate(POSTER_CX(i), POSTER_CY); ctx.rotate([-0.035, 0.02, -0.015, 0.025][i]); ctx.scale(POSTER_S, POSTER_S);
       drawPoster(ctx, ps, i, meme, true);
       ctx.restore();
     });
     paintBoardTex();
   }
   // 포스터 한 장 (가운데가 0, 0)
-  const POSTER_W = 290, POSTER_H = 400, POSTER_CY = 290;
-  const POSTER_CX = (i) => 180 + i * 332;
+  const POSTER_W = 290, POSTER_H = 400, POSTER_CY = 288, POSTER_S = 0.8;
+  const POSTER_CX = (i) => 128 + i * 256;
   function drawPoster(ctx, ps, i, meme, shadow) {
       const pw = POSTER_W, ph = POSTER_H;
       const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
@@ -2230,14 +2260,14 @@
       ctx.fillStyle = '#2a2723';
       const lines = ps.kind === 'lecture' ? [ps.lines[0], ps.lines[1], '\u201c' + meme + '\u201d'] : ps.lines;
       lines.forEach(function (t, k) {
-        const big = (ps.kind === 'herb' && k === 0) || (ps.kind === 'lecture' && k === 2);
+        const big = (ps.kind === 'herb' && k === 0) || (ps.kind === 'lecture' && k === 2) || (ps.kind === 'devlog' && k === 0);
         let fs = big ? 54 : 28;
         ctx.font = (big ? 'bold ' : '') + fs + 'px ' + FONT;
         while (ctx.measureText(t).width > pw - 30 && fs > 16) { fs -= 2; ctx.font = (big ? 'bold ' : '') + fs + 'px ' + FONT; }
-        ctx.fillText(t, 0, -ph / 2 + 150 + k * 70 + (big ? 6 : 0));
+        ctx.fillText(t, 0, -ph / 2 + (ps.kind === 'devlog' ? 140 + k * 62 : 150 + k * 70) + (big ? 6 : 0));
       });
       // 압정
-      ctx.fillStyle = ['#d0453a', '#3a7bd0', '#e0b020'][i];
+      ctx.fillStyle = ['#d0453a', '#3a7bd0', '#e0b020', '#3aa070'][i];
       ctx.beginPath(); ctx.arc(0, -ph / 2 + 14, 9, 0, Math.PI * 2); ctx.fill();
   }
   function paintBoardTex() {
@@ -2255,12 +2285,36 @@
   // 알림판 포스터: 상호작용하면 화면에 크게 보여 줘요
   const POSTER_SPOTS = POSTERS.map(function (ps, i) {
     const B = BOARD, za = B.z - B.w / 2;
-    const zc = za + (POSTER_CX(i) / 1024) * B.w, hz = (POSTER_W / 1024) * B.w / 2;
-    const yc = B.y0 + (1 - POSTER_CY / 512) * (B.y1 - B.y0), hy = (POSTER_H / 512) * (B.y1 - B.y0) / 2;
+    const zc = za + (POSTER_CX(i) / 1024) * B.w, hz = (POSTER_W * POSTER_S / 1024) * B.w / 2;
+    const yc = B.y0 + (1 - POSTER_CY / 512) * (B.y1 - B.y0), hy = (POSTER_H * POSTER_S / 512) * (B.y1 - B.y0) / 2;
     return { i, box: [B.x - 0.12, B.x + 0.02, yc - hy, yc + hy, zc - hz, zc + hz] };
   });
   const posterView = document.getElementById('posterView'), posterCanvas = document.getElementById('posterCanvas');
+  function drawDevlog() {
+    const W = 580, line = 44, Hh = 200 + DEVLOG.items.length * line + 70 + DEVLOG.before.length * 36 + 40;
+    posterCanvas.width = W; posterCanvas.height = Hh;
+    const ctx = posterCanvas.getContext('2d');
+    const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = '#3a6f8f'; ctx.fillRect(0, 0, W, 130);
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px ' + FONT; ctx.fillText('개발일지', 32, 52);
+    ctx.font = '26px ' + FONT; ctx.fillText('버전 ' + DEVLOG.version + '  ·  ' + DEVLOG.date, 32, 100);
+    ctx.fillStyle = '#2a2723'; ctx.font = 'bold 26px ' + FONT; ctx.fillText('오늘 바뀐 것', 32, 168);
+    ctx.font = '24px ' + FONT;
+    DEVLOG.items.forEach(function (t, k) {
+      const y = 214 + k * line;
+      ctx.fillStyle = '#3a6f8f'; ctx.beginPath(); ctx.arc(42, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#2a2723'; ctx.fillText(t, 60, y);
+    });
+    let y = 214 + DEVLOG.items.length * line + 30;
+    ctx.fillStyle = '#8a837a'; ctx.font = 'bold 22px ' + FONT; ctx.fillText('지난 버전', 32, y);
+    ctx.font = '21px ' + FONT;
+    DEVLOG.before.forEach(function (t, k) { ctx.fillText(t, 32, y + 38 + k * 36); });
+  }
   function openPoster(i) {
+    if (POSTERS[i].kind === 'devlog') { drawDevlog(); posterView.hidden = false; posterView.classList.add('is-long'); Sound.click(true); return; }
+    posterView.classList.remove('is-long');
     const ctx = posterCanvas.getContext('2d'), k = 2;
     posterCanvas.width = POSTER_W * k; posterCanvas.height = POSTER_H * k;
     ctx.setTransform(k, 0, 0, k, POSTER_W * k / 2, POSTER_H * k / 2);
@@ -2272,7 +2326,7 @@
   function closePoster() { posterView.hidden = true; }
   document.getElementById('posterClose').addEventListener('click', function () { this.blur(); closePoster(); });
   posterView.addEventListener('click', function (e) { if (e.target === posterView) closePoster(); });
-  window.addEventListener('keydown', function (e) { if (!posterView.hidden && (e.code === 'Escape' || e.code === 'KeyZ')) { e.stopImmediatePropagation(); closePoster(); } }, true);
+  window.addEventListener('keydown', function (e) { if (!posterView.hidden && (e.code === 'Escape' || e.code === 'KeyE')) { e.stopImmediatePropagation(); closePoster(); } }, true);
   const BOARD_GEO = (function () {
     // 서쪽(-x)을 보니 보는 사람 오른쪽이 큰 z
     const B = BOARD, za = B.z - B.w / 2, zb = B.z + B.w / 2, x = B.x - 0.012;
@@ -2940,7 +2994,7 @@
     tap = null;
     pointerEnd(e);
     if (t && t.id === e.pointerId && t.far < 10 && performance.now() - t.t < 450) {
-      // 마우스 왼쪽 클릭은 Z 키와 같아요 (상호작용 또는 휘두르기)
+      // 마우스 왼쪽 클릭은 E 키와 같아요 (상호작용 또는 휘두르기)
       if (e.pointerType === 'mouse') { if (e.button === 0) useNearest(); return; }
       const r = canvas.getBoundingClientRect();
       onTap(e.clientX - r.left, e.clientY - r.top);
@@ -2983,7 +3037,7 @@
       if (e.code === lastDashKey && now - lastDashT < 280) { wantDash = true; lastDashKey = ''; }
       else { lastDashKey = e.code; lastDashT = now; }
     }
-    if (e.code === 'KeyZ' && !e.repeat) useNearest();
+    if (e.code === 'KeyE' && !e.repeat) useNearest();
     if (e.code === 'KeyR' && !e.repeat) {
       runToggle = !runToggle;
       note(runToggle ? '달리기로 바꿨어요. R 을 다시 누르면 걸어요' : '걷기로 바꿨어요');
@@ -3757,7 +3811,7 @@
     placeYogaUi(vp);
     if (useTarget && !(useTarget.ref === bubbleOf && performance.now() < bubbleUntil)) {
       const bx = useTarget.box;
-      useTag.textContent = 'Z  ' + labelOf(useTarget);
+      useTag.textContent = labelOf(useTarget);
       placeTag(useTag, vp, [(bx[0] + bx[1]) / 2, bx[3] + 0.3, (bx[4] + bx[5]) / 2], 1);
     } else useTag.style.opacity = '0';
     if (bubbleOf && performance.now() < bubbleUntil) {

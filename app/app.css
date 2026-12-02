@@ -333,6 +333,16 @@ body {
   border-radius: 8px;
 }
 
+.poster-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 200px);
+}
+
+.poster-view.is-long .poster-canvas {
+  max-height: none;
+  height: auto;
+}
+
 .poster-close {
   min-height: 44px;
   font-weight: 600;
