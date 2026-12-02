@@ -166,6 +166,32 @@
     return { pos, nor, idx };
   }
 
+  // 여섯 면의 정점 24개를 공유해 모서리와 꼭짓점을 깎아요.
+  function geoBevelBox(bx, by, bz) {
+    const geo = geoCube(), inset = [bx, by, bz];
+    const corners = Array.from({ length: 8 }, () => []);
+    for (let i = 0; i < geo.pos.length; i += 3) {
+      let corner = 0;
+      for (let axis = 0; axis < 3; axis++) {
+        const k = i + axis, sign = Math.sign(geo.pos[k]);
+        if (sign > 0) corner |= 1 << axis;
+        if (!geo.nor[k]) geo.pos[k] -= sign * inset[axis];
+      }
+      const axis = geo.nor.slice(i, i + 3).findIndex((n) => n !== 0);
+      corners[corner][axis] = i / 3;
+    }
+    corners.forEach(function (a, corner) {
+      geo.idx.push(a[0], a[1], a[2]);
+      for (let axis = 0; axis < 3; axis++) {
+        const bit = 1 << axis;
+        if (corner & bit) continue;
+        const b = corners[corner | bit], u = (axis + 1) % 3, v = (axis + 2) % 3;
+        geo.idx.push(a[u], a[v], b[v], a[u], b[v], b[u]);
+      }
+    });
+    return geo;
+  }
+
   function geoCylinder(seg) {
     const pos = [], nor = [], idx = [];
     for (let i = 0; i <= seg; i++) {
@@ -212,6 +238,7 @@
 
   const GEO = {
     cube: geoCube(),
+    rounded: geoBevelBox(0.16, 0.16, 0.16),
     cyl: geoCylinder(14),
     ball: geoSphere(10, 14),
     soft: geoSphere(8, 12),
@@ -311,6 +338,12 @@
   // 바닥 높이 y0 에서 y1 까지 서 있는 상자
   function boxUp(b, x0, x1, z0, z1, y0, y1, color, jitter) {
     box(b, (x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), y1 - y0, Math.abs(z1 - z0), color, jitter);
+  }
+  function roundedUp(b, x0, x1, z0, z1, y0, y1, color, jitter) {
+    const sx = Math.abs(x1 - x0), sy = y1 - y0, sz = Math.abs(z1 - z0);
+    const bevel = Math.min(0.10, Math.min(sx, sy, sz) * 0.28);
+    const geo = geoBevelBox(bevel / sx, bevel / sy, bevel / sz);
+    b.add(geo, M.chain(M.T((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), M.S(sx, sy, sz)), color, jitter);
   }
   function cyl(b, cx, cy, cz, r, h, color, jitter) {
     b.add(GEO.cyl, M.chain(M.T(cx, cy, cz), M.S(r * 2, h, r * 2)), color, jitter);
@@ -612,32 +645,32 @@
     /* ---- 자주 쓰는 가구 ---- */
     function chair(x, y, z, rot) {
       const m = M.chain(M.T(x, y, z), M.RY(rot));
-      const part = (cx, cy, cz, sx, sy, sz, color) => b.add(GEO.cube, M.chain(m, M.T(cx, cy, cz), M.S(sx, sy, sz)), color);
-      part(0, 0.45, 0, 0.48, 0.06, 0.46, C.wood);
-      part(0, 0.8, -0.21, 0.48, 0.5, 0.05, C.wood);
+      const part = (cx, cy, cz, sx, sy, sz, color) => b.add(GEO.rounded, M.chain(m, M.T(cx, cy, cz), M.S(sx, sy, sz)), color);
+      part(0, 0.425, 0, 0.48, 0.11, 0.46, C.wood);
+      part(0, 0.8, -0.21, 0.48, 0.5, 0.10, C.wood);
       [[-0.2, -0.19], [0.2, -0.19], [-0.2, 0.19], [0.2, 0.19]].forEach(function (p) {
-        part(p[0], 0.22, p[1], 0.05, 0.45, 0.05, C.woodDark);
+        part(p[0], 0.22, p[1], 0.085, 0.45, 0.085, C.woodDark);
       });
     }
     function bench(x0, x1, z, y) {
-      boxUp(b, x0, x1, z - 0.22, z + 0.22, y + 0.4, y + 0.47, C.woodLight);
+      roundedUp(b, x0, x1, z - 0.22, z + 0.22, y + 0.34, y + 0.47, C.woodLight);
       [x0 + 0.1, x1 - 0.1].forEach(function (x) {
-        boxUp(b, x - 0.04, x + 0.04, z - 0.18, z + 0.18, y, y + 0.4, C.woodDark);
+        roundedUp(b, x - 0.065, x + 0.065, z - 0.18, z + 0.18, y, y + 0.37, C.woodDark);
       });
       addBlock(x0, x1, z - 0.22, z + 0.22);
     }
     function benchZ(x, z0, z1, y) {
-      boxUp(b, x - 0.22, x + 0.22, z0, z1, y + 0.4, y + 0.47, C.woodLight);
+      roundedUp(b, x - 0.22, x + 0.22, z0, z1, y + 0.34, y + 0.47, C.woodLight);
       [z0 + 0.1, z1 - 0.1].forEach(function (z) {
-        boxUp(b, x - 0.18, x + 0.18, z - 0.04, z + 0.04, y, y + 0.4, C.woodDark);
+        roundedUp(b, x - 0.18, x + 0.18, z - 0.065, z + 0.065, y, y + 0.37, C.woodDark);
       });
       addBlock(x - 0.22, x + 0.22, z0, z1);
     }
     // 침상: 베개가 북쪽(z0)
     function bed(x, z0, z1, y) {
-      boxUp(b, x - 0.45, x + 0.45, z0, z1, y, y + 0.55, C.wood);
-      boxUp(b, x - 0.42, x + 0.42, z0 + 0.05, z1 - 0.05, y + 0.55, y + 0.68, C.white);
-      boxUp(b, x - 0.3, x + 0.3, z0 + 0.07, z0 + 0.4, y + 0.68, y + 0.76, C.linen);
+      roundedUp(b, x - 0.45, x + 0.45, z0, z1, y, y + 0.55, C.wood);
+      roundedUp(b, x - 0.42, x + 0.42, z0 + 0.05, z1 - 0.05, y + 0.55, y + 0.68, C.sage);
+      roundedUp(b, x - 0.3, x + 0.3, z0 + 0.07, z0 + 0.4, y + 0.68, y + 0.76, C.linen);
       addBlock(x - 0.45, x + 0.45, z0, z1);
     }
     function curtain(x, z0, z1, y) {
@@ -657,25 +690,25 @@
     // 한지 등: 천장에 매달린 밝은 등
     function lamp(x, y, z, s) {
       s = s || 1;
-      boxUp(b, x - 0.01, x + 0.01, z - 0.01, z + 0.01, y, y + 0.6, C.woodDark);
+      roundedUp(b, x - 0.01, x + 0.01, z - 0.01, z + 0.01, y, y + 0.6, C.woodDark);
       cyl(b, x, y - 0.02, z, 0.2 * s, 0.05, C.woodDark);
-      b.add(GEO.cyl, M.chain(M.T(x, y - 0.28 * s, z), M.S(0.36 * s, 0.5 * s, 0.36 * s)), C.glow);
+      ball(b, x, y - 0.28 * s, z, 0.43 * s, 0.56 * s, 0.43 * s, C.glow);
       cyl(b, x, y - 0.55 * s, z, 0.2 * s, 0.05, C.woodDark);
     }
     // 서랍 많은 약장. along: 벽을 따라 놓는 방향 'x' 또는 'z', face: 앞쪽 부호
     function cabinet(axis, at, a0, a1, y, h, face) {
       const d = 0.4, front = at + face * d;
-      if (axis === 'x') boxUp(b, a0, a1, Math.min(at, front), Math.max(at, front), y, y + h, C.woodDark);
-      else boxUp(b, Math.min(at, front), Math.max(at, front), a0, a1, y, y + h, C.woodDark);
+      if (axis === 'x') roundedUp(b, a0, a1, Math.min(at, front), Math.max(at, front), y, y + h, C.woodDark);
+      else roundedUp(b, Math.min(at, front), Math.max(at, front), a0, a1, y, y + h, C.woodDark);
       const n = Math.max(2, Math.round((a1 - a0) / 0.39)), w = (a1 - a0) / n;
       for (let r = 0; r < Math.floor((h - 0.2) / 0.36); r++) {
         for (let c = 0; c < n; c++) {
           const s0 = a0 + c * w + 0.03, s1 = a0 + (c + 1) * w - 0.03, y0 = y + 0.1 + r * 0.36, y1 = y0 + 0.32;
           if (axis === 'x') {
-            boxUp(b, s0, s1, front - (face > 0 ? 0 : 0.03), front + (face > 0 ? 0.03 : 0), y0, y1, C.wood);
+            roundedUp(b, s0, s1, front - (face > 0 ? 0 : 0.03), front + (face > 0 ? 0.03 : 0), y0, y1, shade(C.woodLight, (r + c) % 3 === 0 ? 0.91 : 0.84));
             cyl(b, (s0 + s1) / 2, (y0 + y1) / 2, front + face * 0.04, 0.025, 0.03, C.brass);
           } else {
-            boxUp(b, front - (face > 0 ? 0 : 0.03), front + (face > 0 ? 0.03 : 0), s0, s1, y0, y1, C.wood);
+            roundedUp(b, front - (face > 0 ? 0 : 0.03), front + (face > 0 ? 0.03 : 0), s0, s1, y0, y1, shade(C.woodLight, (r + c) % 3 === 0 ? 0.91 : 0.84));
             cyl(b, front + face * 0.04, (y0 + y1) / 2, (s0 + s1) / 2, 0.025, 0.03, C.brass);
           }
         }
@@ -686,12 +719,12 @@
     function bookshelf(axis, at, a0, a1, y, face) {
       const front = at + face * 0.36;
       const lo = Math.min(at, front), hi = Math.max(at, front);
-      if (axis === 'x') boxUp(b, a0, a1, lo, hi, y, y + 2.1, C.woodDark); else boxUp(b, lo, hi, a0, a1, y, y + 2.1, C.woodDark);
+      if (axis === 'x') roundedUp(b, a0, a1, lo, hi, y, y + 2.1, C.woodDark); else roundedUp(b, lo, hi, a0, a1, y, y + 2.1, C.woodDark);
       for (let yy = y + 0.1; yy < y + 2.0; yy += 0.5) {
         for (let s = a0 + 0.05; s < a1 - 0.12; s += 0.13) {
           const hgt = rr(0.28, 0.4), col = C.book[Math.floor(rand() * 5)];
-          if (axis === 'x') boxUp(b, s, s + 0.1, lo + 0.04, hi + 0.01, yy + 0.04, yy + 0.04 + hgt, col);
-          else boxUp(b, lo + 0.04, hi + 0.01, s, s + 0.1, yy + 0.04, yy + 0.04 + hgt, col);
+          if (axis === 'x') roundedUp(b, s, s + 0.1, lo + 0.04, hi + 0.01, yy + 0.04, yy + 0.04 + hgt, col);
+          else roundedUp(b, lo + 0.04, hi + 0.01, s, s + 0.1, yy + 0.04, yy + 0.04 + hgt, col);
         }
       }
       if (axis === 'x') addBlock(a0, a1, lo - 0.02, hi + 0.02); else addBlock(lo - 0.02, hi + 0.02, a0, a1);
@@ -737,16 +770,16 @@
     function fence(axis, at, a0, a1) {
       const h0 = 0.95, h1 = 1.75;
       if (axis === 'x') {
-        boxUp(b, a0, a1, at - 0.25, at + 0.25, 0, h0, C.stone, 0.05);
-        for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, s, Math.min(a1, s + 0.5), at - 0.27, at + 0.27, rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
-        boxUp(b, a0, a1, at - 0.22, at + 0.22, h0, h1, C.plaster);
+        roundedUp(b, a0, a1, at - 0.25, at + 0.25, 0, h0, C.stone, 0.05);
+        for (let s = a0; s < a1 - 0.1; s += 0.55) roundedUp(b, s, Math.min(a1, s + 0.5), at - 0.27, at + 0.27, rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
+        roundedUp(b, a0, a1, at - 0.22, at + 0.22, h0, h1, C.plaster);
         addRoof(b, { axis: 'x', cx: (a0 + a1) / 2, cz: at, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
         addBlock(a0, a1, at - 0.3, at + 0.3, null, h1 + 0.28);
         addFloor(a0, a1, at - 0.3, at + 0.3, h1 + 0.28, true);
       } else {
-        boxUp(b, at - 0.25, at + 0.25, a0, a1, 0, h0, C.stone, 0.05);
-        for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, at - 0.27, at + 0.27, s, Math.min(a1, s + 0.5), rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
-        boxUp(b, at - 0.22, at + 0.22, a0, a1, h0, h1, C.plaster);
+        roundedUp(b, at - 0.25, at + 0.25, a0, a1, 0, h0, C.stone, 0.05);
+        for (let s = a0; s < a1 - 0.1; s += 0.55) roundedUp(b, at - 0.27, at + 0.27, s, Math.min(a1, s + 0.5), rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
+        roundedUp(b, at - 0.22, at + 0.22, a0, a1, h0, h1, C.plaster);
         addRoof(b, { axis: 'z', cx: at, cz: (a0 + a1) / 2, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
         addBlock(at - 0.3, at + 0.3, a0, a1, null, h1 + 0.28);
         addFloor(at - 0.3, at + 0.3, a0, a1, h1 + 0.28, true);
@@ -861,9 +894,9 @@
     // 적외선 온열기: 침상 옆 기둥에서 팔이 뻗어 몸 위를 비춰요 (머리 부분은 켜고 끄며 따로 그려요)
     function heater(bx, chestZ, side) {
       const px = bx + side * 0.66, top = FLOOR + 1.85;
-      cyl(b, px, FLOOR + 0.03, chestZ, 0.36, 0.06, C.steel);
+      ball(b, px, FLOOR + 0.045, chestZ, 0.72, 0.12, 0.67, C.steel);
       cyl(b, px, (FLOOR + top) / 2, chestZ, 0.05, top - FLOOR, C.steel);
-      boxUp(b, Math.min(px, bx + side * 0.12), Math.max(px, bx + side * 0.12), chestZ - 0.03, chestZ + 0.03, top - 0.05, top + 0.01, C.steel);
+      roundedUp(b, Math.min(px, bx + side * 0.12), Math.max(px, bx + side * 0.12), chestZ - 0.03, chestZ + 0.03, top - 0.05, top + 0.01, C.steel);
       addBlock(px - 0.2, px + 0.2, chestZ - 0.2, chestZ + 0.2);
       HEATERS.push({ x: bx + side * 0.12, px, y: top - 0.12, z: chestZ, on: false });
     }
@@ -1178,10 +1211,10 @@
     tree(b, 9.5, -3.5);
     addBlock(9.25, 9.75, -3.75, -3.25);
     // 평상
-    boxUp(b, 6.0, 8.0, 0.0, 1.4, 0.38, 0.46, C.woodLight);
-    for (let x = 6.05; x < 8.0; x += 0.2) boxUp(b, x, x + 0.16, 0.0, 1.4, 0.46, 0.47, shade(C.woodLight, rr(0.92, 1.05)));
+    roundedUp(b, 6.0, 8.0, 0.0, 1.4, 0.38, 0.46, C.woodLight);
+    for (let x = 6.05; x < 8.0; x += 0.2) roundedUp(b, x, x + 0.16, 0.0, 1.4, 0.46, 0.47, shade(C.woodLight, rr(0.92, 1.05)));
     [[6.1, 0.1], [7.9, 0.1], [6.1, 1.3], [7.9, 1.3]].forEach(function (p) {
-      boxUp(b, p[0] - 0.06, p[0] + 0.06, p[1] - 0.06, p[1] + 0.06, 0, 0.38, C.woodDark);
+      roundedUp(b, p[0] - 0.06, p[0] + 0.06, p[1] - 0.06, p[1] + 0.06, 0, 0.38, C.woodDark);
     });
     addFloor(6.0, 8.0, 0.0, 1.4, 0.47);
     box(b, 7.4, 0.5, 0.8, 0.6, 0.06, 0.4, C.woodDark);
@@ -1189,20 +1222,20 @@
     cyl(b, 7.5, 0.57, 0.85, 0.05, 0.07, C.white);
     box(b, 6.5, 0.5, 1.02, 0.55, 0.06, 0.5, C.cushion);
     // 장독대
-    boxUp(b, 10, 14, 3.0, 6.6, 0, 0.32, C.stone, 0.06);
-    for (let x = 10; x < 14; x += 0.6) boxUp(b, x, x + 0.56, 2.97, 3.03, 0.05, 0.28, C.stoneDark, 0.1);
+    roundedUp(b, 10, 14, 3.0, 6.6, 0, 0.32, C.stone, 0.06);
+    for (let x = 10; x < 14; x += 0.6) roundedUp(b, x, x + 0.56, 2.97, 3.03, 0.05, 0.28, C.stoneDark, 0.1);
     addFloor(10, 14, 3.0, 6.6, 0.32);
     [[10.8, 3.8, 0.9], [11.8, 3.8, 1.0], [12.9, 3.9, 0.8], [11.1, 4.9, 1.15], [12.3, 5.0, 1.05], [13.3, 5.1, 0.7], [10.9, 5.9, 0.75], [11.9, 5.9, 0.85], [13.0, 6.0, 1.0]].forEach(function (j) {
       const s = j[2];
       ball(b, j[0], 0.32 + 0.38 * s, j[1], 0.72 * s, 0.8 * s, 0.72 * s, C.jar, 0.12);
-      cyl(b, j[0], 0.32 + 0.76 * s, j[1], 0.26 * s, 0.06, shade(C.jar, 1.2));
-      ball(b, j[0], 0.36 + 0.78 * s, j[1], 0.36 * s, 0.1 * s, 0.36 * s, shade(C.jar, 1.15));
+      cyl(b, j[0], 0.32 + 0.76 * s, j[1], 0.27 * s, 0.055, shade(C.jar, 1.37));
+      ball(b, j[0], 0.36 + 0.78 * s, j[1], 0.49 * s, 0.14 * s, 0.49 * s, shade(C.jar, 1.15));
       addBlock(j[0] - 0.36 * s, j[0] + 0.36 * s, j[1] - 0.36 * s, j[1] + 0.36 * s);
     });
     stoneLantern(b, 3.8, 1.8);
     stoneLantern(b, -3.8, 1.8);
     // 약초밭
-    boxUp(b, -12.6, -7.4, -3.2, 2.2, 0, 0.12, C.soil);
+    roundedUp(b, -12.6, -7.4, -3.2, 2.2, 0, 0.12, C.soil);
     addBlock(-12.6, -7.4, -3.2, 2.2);
     for (let r = 0; r < 5; r++) {
       for (let x = -12.2; x < -7.6; x += 0.42) {
@@ -1259,7 +1292,8 @@
   }
 
   function pot(b, x, y, z, s) {
-    cyl(b, x, y + 0.2 * s, z, 0.18 * s, 0.4 * s, C.clay);
+    ball(b, x, y + 0.18 * s, z, 0.36 * s, 0.40 * s, 0.36 * s, C.clay);
+    cyl(b, x, y + 0.35 * s, z, 0.19 * s, 0.075 * s, C.brick);
     for (let i = 0; i < 5; i++) {
       ball(b, x + rr(-0.15, 0.15) * s, y + (0.55 + rr(0, 0.35)) * s, z + rr(-0.15, 0.15) * s, 0.35 * s, 0.4 * s, 0.35 * s, rand() < 0.5 ? C.leaf : C.leaf2);
     }
@@ -1300,11 +1334,11 @@
   }
 
   function stoneLantern(b, x, z) {
-    boxUp(b, x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 0.2, C.stone);
+    roundedUp(b, x - 0.35, x + 0.35, z - 0.35, z + 0.35, 0, 0.2, C.stone);
     cyl(b, x, 0.6, z, 0.12, 0.8, C.stone);
-    boxUp(b, x - 0.3, x + 0.3, z - 0.3, z + 0.3, 1.0, 1.1, C.stone);
-    boxUp(b, x - 0.22, x + 0.22, z - 0.22, z + 0.22, 1.1, 1.45, shade(C.stone, 0.9));
-    boxUp(b, x - 0.12, x + 0.12, z - 0.23, z + 0.23, 1.18, 1.38, [0.98, 0.9, 0.6]);
+    roundedUp(b, x - 0.3, x + 0.3, z - 0.3, z + 0.3, 1.0, 1.1, C.stone);
+    roundedUp(b, x - 0.22, x + 0.22, z - 0.22, z + 0.22, 1.1, 1.45, shade(C.stone, 0.9));
+    roundedUp(b, x - 0.12, x + 0.12, z - 0.23, z + 0.23, 1.18, 1.38, [0.98, 0.9, 0.6]);
     b.add(GEO.cyl, M.chain(M.T(x, 1.55, z), M.S(0.8, 0.2, 0.8)), C.stone);
     ball(b, x, 1.72, z, 0.2, 0.22, 0.2, C.stone);
     addBlock(x - 0.36, x + 0.36, z - 0.36, z + 0.36);
@@ -2851,12 +2885,12 @@
       p.parts(time).forEach(function (q) { out.push(q); });
     });
     blankets.forEach(function (bl) {
-      out.push([GEO.cube, M.chain(M.T(bl[0], FLOOR + 0.8, bl[1] + 0.45), M.S(0.82, 0.14, 1.2)), C.sage]);
+      out.push([GEO.rounded, M.chain(M.T(bl[0], FLOOR + 0.8, bl[1] + 0.45), M.S(0.82, 0.14, 1.2)), C.sage]);
     });
     HEATERS.forEach(function (h) {
       const m = M.chain(M.T(h.x, h.y, h.z), M.RZ(0));
-      out.push([GEO.cyl, M.chain(m, M.S(0.5, 0.14, 0.5)), [0.42, 0.4, 0.4]]);
-      if (h.on) out.push([GEO.cyl, M.chain(m, M.T(0, 0.02, 0), M.S(0.56, 0.06, 0.56)), [1.8, 0.75, 0.3]]);
+      out.push([GEO.soft, M.chain(m, M.S(0.54, 0.18, 0.54)), [0.37, 0.49, 0.51]]);
+      if (h.on) out.push([GEO.soft, M.chain(m, M.T(0, 0.025, 0), M.S(0.56, 0.07, 0.56)), [1.8, 0.75, 0.3]]);
       const k = h.on ? 0.85 + Math.sin(time * 2.2 + h.x) * 0.08 : 0;
       out.push([GEO.cyl, M.chain(m, M.T(0, -0.08, 0), M.S(0.42, 0.03, 0.42)), h.on ? [2.4 * k, 1.0 * k, 0.4 * k] : [0.3, 0.2, 0.17]]);
     });
