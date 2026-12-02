@@ -667,21 +667,21 @@
       [x0 + 0.1, x1 - 0.1].forEach(function (x) {
         roundedUp(b, x - 0.065, x + 0.065, z - 0.18, z + 0.18, y, y + 0.37, C.woodDark);
       });
-      addBlock(x0, x1, z - 0.22, z + 0.22);
+      addBlock(x0, x1, z - 0.22, z + 0.22, null, y + 0.47); addFloor(x0, x1, z - 0.22, z + 0.22, y + 0.47, true);
     }
     function benchZ(x, z0, z1, y) {
       roundedUp(b, x - 0.22, x + 0.22, z0, z1, y + 0.34, y + 0.47, C.woodLight);
       [z0 + 0.1, z1 - 0.1].forEach(function (z) {
         roundedUp(b, x - 0.18, x + 0.18, z - 0.065, z + 0.065, y, y + 0.37, C.woodDark);
       });
-      addBlock(x - 0.22, x + 0.22, z0, z1);
+      addBlock(x - 0.22, x + 0.22, z0, z1, null, y + 0.47); addFloor(x - 0.22, x + 0.22, z0, z1, y + 0.47, true);
     }
     // 침상: 베개가 북쪽(z0)
     function bed(x, z0, z1, y) {
       roundedUp(b, x - 0.45, x + 0.45, z0, z1, y, y + 0.55, C.wood);
       roundedUp(b, x - 0.42, x + 0.42, z0 + 0.05, z1 - 0.05, y + 0.55, y + 0.68, C.sage);
       roundedUp(b, x - 0.3, x + 0.3, z0 + 0.07, z0 + 0.4, y + 0.68, y + 0.76, C.linen);
-      addBlock(x - 0.45, x + 0.45, z0, z1);
+      addBlock(x - 0.45, x + 0.45, z0, z1, null, y + 0.68); addFloor(x - 0.45, x + 0.45, z0, z1, y + 0.68, true);
     }
     function curtain(x, z0, z1, y) {
       boxUp(b, x - 0.03, x + 0.03, z0, z1, y, y + 1.8, C.linen);
@@ -695,7 +695,7 @@
       cyl(b, x - 0.12, y + 0.76, z, 0.09, 0.12, C.white);
       cyl(b, x + 0.15, y + 0.74, z + 0.1, 0.045, 0.07, C.white);
       cyl(b, x + 0.12, y + 0.74, z - 0.14, 0.045, 0.07, C.white);
-      addBlock(x - 0.5, x + 0.5, z - 0.5, z + 0.5);
+      addBlock(x - 0.5, x + 0.5, z - 0.5, z + 0.5, null, y + 0.75); addFloor(x - 0.5, x + 0.5, z - 0.5, z + 0.5, y + 0.75, true);
     }
     // 한지 등: 천장에 매달린 밝은 등
     function lamp(x, y, z, s) {
@@ -881,7 +881,7 @@
     boxUp(b, -13.95, -13.8, -19.25, -18.65, FLOOR, FLOOR + 0.72, C.woodDark);
     boxUp(b, -12.6, -12.45, -19.25, -18.65, FLOOR, FLOOR + 0.72, C.woodDark);
     boxUp(b, -13.8, -12.6, -19.25, -19.2, FLOOR + 0.3, FLOOR + 0.72, C.woodDark);
-    addBlock(-14.0, -12.4, -19.3, -18.6);
+    addBlock(-14.0, -12.4, -19.3, -18.6, null, FLOOR + 0.78); addFloor(-14.0, -12.4, -19.3, -18.6, FLOOR + 0.78, true);
     box(b, -13.2, FLOOR + 0.83, -18.85, 0.28, 0.09, 0.14, C.sage);
     box(b, -13.65, FLOOR + 0.8, -19.05, 0.32, 0.02, 0.24, C.white);
     cyl(b, -12.65, FLOOR + 0.83, -19.0, 0.05, 0.09, C.white);
@@ -910,7 +910,7 @@
     boxUp(b, -1.8, 1.8, -19.6, -19.0, FLOOR, FLOOR + 1.05, C.wood);
     boxUp(b, -1.9, 1.9, -19.7, -18.9, FLOOR + 1.05, FLOOR + 1.12, C.woodLight);
     for (let x = -1.65; x < 1.7; x += 0.45) boxUp(b, x, x + 0.03, -18.99, -18.97, FLOOR + 0.1, FLOOR + 0.98, C.woodDark);
-    addBlock(-1.9, 1.9, -19.7, -18.9);
+    addBlock(-1.9, 1.9, -19.7, -18.9, null, FLOOR + 1.12); addFloor(-1.9, 1.9, -19.7, -18.9, FLOOR + 1.12, true);
     box(b, 1.0, FLOOR + 1.3, -19.4, 0.45, 0.32, 0.04, C.dark);
     box(b, 1.0, FLOOR + 1.14, -19.35, 0.12, 0.06, 0.12, C.dark);
     cyl(b, -1.4, FLOOR + 1.2, -19.3, 0.08, 0.14, C.clay);
@@ -1217,7 +1217,7 @@
         boxUp(b, c - 0.75, c - 0.6, -19.25 + dz, -18.65 + dz, FLOOR, FLOOR + 0.72, C.woodDark);
         boxUp(b, c + 0.6, c + 0.75, -19.25 + dz, -18.65 + dz, FLOOR, FLOOR + 0.72, C.woodDark);
         boxUp(b, c - 0.6, c + 0.6, -19.25 + dz, -19.2 + dz, FLOOR + 0.3, FLOOR + 0.72, C.woodDark);
-        addBlock(c - 0.8, c + 0.8, -19.3 + dz, -18.6 + dz);
+        addBlock(c - 0.8, c + 0.8, -19.3 + dz, -18.6 + dz, null, FLOOR + 0.78); addFloor(c - 0.8, c + 0.8, -19.3 + dz, -18.6 + dz, FLOOR + 0.78, true);
         box(b, c, FLOOR + 0.83, -18.85 + dz, 0.28, 0.09, 0.14, C.sage);
         box(b, c - 0.45, FLOOR + 0.8, -19.05 + dz, 0.32, 0.02, 0.24, C.white);
         chair(c, FLOOR, -19.7 + dz, 0);
@@ -1297,13 +1297,13 @@
       ball(b, j[0], 0.32 + 0.38 * s, j[1], 0.72 * s, 0.8 * s, 0.72 * s, C.jar, 0.12);
       cyl(b, j[0], 0.32 + 0.76 * s, j[1], 0.27 * s, 0.055, shade(C.jar, 1.37));
       ball(b, j[0], 0.36 + 0.78 * s, j[1], 0.49 * s, 0.14 * s, 0.49 * s, shade(C.jar, 1.15));
-      addBlock(j[0] - 0.36 * s, j[0] + 0.36 * s, j[1] - 0.36 * s, j[1] + 0.36 * s);
+      addBlock(j[0] - 0.36 * s, j[0] + 0.36 * s, j[1] - 0.36 * s, j[1] + 0.36 * s, null, 0.32 + 0.84 * s); addFloor(j[0] - 0.36 * s, j[0] + 0.36 * s, j[1] - 0.36 * s, j[1] + 0.36 * s, 0.32 + 0.84 * s, true);
     });
     stoneLantern(b, 3.8, 1.8);
     stoneLantern(b, -3.8, 1.8);
     // 약초밭
     roundedUp(b, -12.6, -7.4, -3.2, 2.2, 0, 0.12, C.soil);
-    addBlock(-12.6, -7.4, -3.2, 2.2);
+    addBlock(-12.6, -7.4, -3.2, 2.2, null, 0.45); addFloor(-12.6, -7.4, -3.2, 2.2, 0.45, true);
     for (let r = 0; r < 5; r++) {
       for (let x = -12.2; x < -7.6; x += 0.42) {
         const z = -2.7 + r * 1.05;
@@ -1325,9 +1325,8 @@
       b.add(GEO.cyl, M.chain(M.T(x, 0.06, z), M.S(0.36, 0.02, 0.36)), C.leaf2);
       if (i % 3 === 0) ball(b, x + 0.08, 0.14, z, 0.14, 0.12, 0.14, C.flowerPink);
     }
-    addBlock(5.9, 13.1, 10.8, 15.6);
     boxUp(b, 8.5, 10.5, 15.9, 16.3, 0, 0.45, C.stone, 0.04);
-    addBlock(8.5, 10.5, 15.9, 16.3);
+    addBlock(8.5, 10.5, 15.9, 16.3, null, 0.45); addFloor(8.5, 10.5, 15.9, 16.3, 0.45, true);
     // 소나무
     pine(b, -19.0, 13.0, 1.1);
     addBlock(-19.25, -18.75, 12.75, 13.25);
@@ -1340,7 +1339,7 @@
     // 남쪽 화단
     [[FENCE.x0 + 0.6, -4.0], [4.0, FENCE.x1 - 0.6]].forEach(function (s) {
       boxUp(b, s[0], s[1], 17.4, 18.4, 0, 0.18, C.soil);
-      addBlock(s[0], s[1], 17.4, 18.4);
+      addBlock(s[0], s[1], 17.4, 18.4, null, 0.4); addFloor(s[0], s[1], 17.4, 18.4, 0.4, true);
       for (let i = 0; i < (s[1] - s[0]) * 3; i++) {
         const x = rr(s[0] + 0.2, s[1] - 0.2), z = rr(17.55, 18.25);
         ball(b, x, 0.32, z, 0.2, 0.26, 0.2, C.leaf2, 0.15);
@@ -1384,7 +1383,7 @@
     for (let i = 0; i < 5; i++) {
       ball(b, x + rr(-0.15, 0.15) * s, y + (0.55 + rr(0, 0.35)) * s, z + rr(-0.15, 0.15) * s, 0.35 * s, 0.4 * s, 0.35 * s, rand() < 0.5 ? C.leaf : C.leaf2);
     }
-    addBlock(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s);
+    addBlock(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s, null, y + 0.8 * s); addFloor(x - 0.2 * s, x + 0.2 * s, z - 0.2 * s, z + 0.2 * s, y + 0.8 * s, true);
   }
 
   function tree(b, x, z) {
@@ -1424,7 +1423,7 @@
     roundedUp(b, x - 0.12, x + 0.12, z - 0.23, z + 0.23, 1.18, 1.38, [0.98, 0.9, 0.6]);
     b.add(GEO.cyl, M.chain(M.T(x, 1.55, z), M.S(0.8, 0.2, 0.8)), C.stone);
     ball(b, x, 1.72, z, 0.2, 0.22, 0.2, C.stone);
-    addBlock(x - 0.36, x + 0.36, z - 0.36, z + 0.36);
+    addBlock(x - 0.36, x + 0.36, z - 0.36, z + 0.36, null, 1.8); addFloor(x - 0.36, x + 0.36, z - 0.36, z + 0.36, 1.8, true);
   }
 
   /* ======================================================================
@@ -1818,6 +1817,9 @@
    * ==================================================================== */
 
   buildWorld();
+  blocks.forEach(function (k) {
+    if (k.y1 >= 1e8) k.y1 = heightAt((k.x0 + k.x1) / 2, (k.z0 + k.z1) / 2, null, true) + 2.4;
+  });
   const worldMeshes = uploadBatch(WORLD);
   const IN_RECTS = new Float32Array(24), IN_TOPS = new Float32Array(6);
   INDOOR.slice(0, 6).forEach(function (r, i) {
@@ -2619,6 +2621,22 @@
     return t.ref.kind === 'sit' ? '앉기' : '눕기';
   }
   let useTarget = null; // { kind, ref, box }
+  // 캐릭터 가슴에서 사물까지 벽이 막고 있는지
+  function wallBetween(bx) {
+    const ax = player.x, ay = player.y + 1.0, az = player.z;
+    const tx = (bx[0] + bx[1]) / 2, ty = clamp(ay, bx[2] + 0.1, bx[3]), tz = (bx[4] + bx[5]) / 2;
+    const d = Math.hypot(tx - ax, tz - az), n = Math.ceil(d / 0.08);
+    for (let i = 1; i < n; i++) {
+      const t = i / n;
+      if (d * (1 - t) < 0.3) break;
+      const x = ax + (tx - ax) * t, y = ay + (ty - ay) * t, z = az + (tz - az) * t;
+      for (let k = 0; k < camWalls.length; k++) {
+        const w = camWalls[k];
+        if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && y > w.y0 && y < w.y1) return true;
+      }
+    }
+    return false;
+  }
   function updateTarget() {
     const fwdOn = !player.spot;
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -2642,6 +2660,7 @@
       if (fwdOn && (aF < 0.9 || d < 0.35)) score = aF / 0.9;
       if (aC < 0.42) score = Math.min(score, aC / 0.42);
       if (score === Infinity) return;
+      if (wallBetween(bx)) return;
       score += d * 0.25;
       if (score < bs) { bs = score; best = { kind, ref, box: bx }; }
     }
@@ -2780,7 +2799,7 @@
   const canGo = (x, z) => {
     if (x < -70 || x > 90 || Math.abs(z) > 70) return false;
     const step = standAt(x, z, player.y), wall = heightAt(x, z, player.y + 1.2);
-    return wall <= step + 0.001 && !blockedAt(x, z, PR, step);
+    return wall <= step + 0.001 && !blockedAt(x, z, PR, Math.max(step, player.y));
   };
   function stepPlayer(mx, mz, speed, dt) {
     const nx = player.x + mx * speed * dt, nz = player.z + mz * speed * dt;
