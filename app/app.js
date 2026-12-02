@@ -214,6 +214,8 @@
     cube: geoCube(),
     cyl: geoCylinder(14),
     ball: geoSphere(10, 14),
+    soft: geoSphere(8, 12),
+    detail: geoSphere(4, 8),
   };
 
   /* ======================================================================
@@ -1340,25 +1342,26 @@
     const hip = M.chain(root, M.T(0, 0.62 + bob, 0));
     const breath = 1 + Math.sin(time * 1.6) * 0.015;
 
+    const oval = (frame, x, y, z, w, h, d, color, geo = GEO.soft) => {
+      out.push([geo, M.chain(frame, M.T(x, y, z), M.S(w, h, d)), color]);
+    };
+
     [-1, 1].forEach(function (s) {
       const thighA = -this.sit * Math.PI / 2 + s * sw - (this.air || 0) * (0.55 + s * 0.15);
       const kneeA = this.sit * Math.PI / 2 + Math.max(0, -s * Math.sin(this.phase)) * 0.6 * this.walk + (this.air || 0) * 0.9;
       const thigh = M.chain(hip, M.T(s * 0.1, 0, 0), M.RX(thighA));
-      out.push([GEO.cyl, M.chain(thigh, M.T(0, -0.15, 0), M.S(0.17, 0.32, 0.17)), L.pants]);
+      oval(thigh, 0, -0.13, 0, 0.21, 0.42, 0.23, L.pants);
       const knee = M.chain(thigh, M.T(0, -0.3, 0), M.RX(kneeA));
-      out.push([GEO.cyl, M.chain(knee, M.T(0, -0.14, 0), M.S(0.15, 0.3, 0.15)), L.pants]);
-      out.push([GEO.ball, M.chain(knee, M.T(0, -0.3, 0.04), M.S(0.17, 0.11, 0.25)), L.shoes || C.dark]);
+      oval(knee, 0, -0.12, 0, 0.19, 0.39, 0.21, L.pants);
+      oval(knee, 0, -0.25, 0.052, 0.22, 0.14, 0.31, L.shoes || C.dark);
     }, this);
 
-    out.push([GEO.cyl, M.chain(hip, M.T(0, 0.24, 0), M.S(0.42, 0.5 * breath, 0.3)), L.top]);
-    out.push([GEO.ball, M.chain(hip, M.T(0, 0.02, 0), M.S(0.44, 0.2, 0.32)), L.coat ? L.top : L.pants]);
-    if (L.coat) {
-      out.push([GEO.cyl, M.chain(hip, M.T(0, 0.05, 0), M.S(0.46, 0.3, 0.33)), L.top]);
-      out.push([GEO.cube, M.chain(hip, M.T(0.1, 0.38, 0.15), M.S(0.1, 0.12, 0.02)), [0.45, 0.62, 0.78]]);
-    }
-    if (L.sash) out.push([GEO.cyl, M.chain(hip, M.T(0, 0.07, 0), M.S(0.45, 0.07, 0.32)), L.sash]);
+    oval(hip, 0, 0.19, 0, L.coat ? 0.61 : 0.56, (L.coat ? 0.77 : 0.66) * breath, 0.41, L.top);
+    // 가운은 주머니, 나머지 옷은 작은 단색 수를 놓아요.
+    if (L.coat) oval(hip, 0.13, 0.25, 0.18, 0.13, 0.12, 0.055, [0.56, 0.76, 0.78], GEO.detail);
+    else oval(hip, 0.07, 0.26, 0.20, 0.10, 0.08, 0.035, L.stitch || C.white, GEO.detail);
 
-    const shoulder = M.chain(hip, M.T(0, 0.44, 0));
+    const shoulder = M.chain(hip, M.T(0, 0.39, 0));
     [-1, 1].forEach(function (s) {
       let a = -s * sw * 0.8;
       if (this.sit > 0.5) a = -0.6;
@@ -1366,34 +1369,35 @@
       if (this.air) a = lerp(a, -2.5, this.air);
       if (s < 0 && this.punch > 0) a = lerp(a, -1.55, Math.sin(Math.min(1, this.punch) * Math.PI));
       if (this.lie) a = 0;
-      const arm = M.chain(shoulder, M.T(s * 0.26, 0, 0), M.RX(a), M.RZ(s * 0.12));
-      out.push([GEO.cyl, M.chain(arm, M.T(0, -0.2, 0), M.S(0.12, 0.4, 0.12)), L.sleeve || L.top]);
-      out.push([GEO.ball, M.chain(arm, M.T(0, -0.43, 0), M.S(0.13, 0.13, 0.13)), SKIN]);
+      const arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(a), M.RZ(s * 0.12));
+      oval(arm, 0, -0.12, 0, 0.18, 0.35, 0.18, L.sleeve || L.top);
+      oval(arm, 0, -0.29, 0, 0.15, 0.16, 0.15, SKIN, GEO.detail);
     }, this);
 
-    // 머리 (크게)
-    const shut = this.eyesShut;
-    const head = M.chain(hip, M.T(0, 0.86, 0));
-    out.push([GEO.ball, M.chain(head, M.S(0.54, 0.52, 0.52)), SKIN]);
-    out.push([GEO.ball, M.chain(head, M.T(0, 0.08, -0.04), M.S(0.58, 0.48, 0.56)), L.hair]);
-    out.push([GEO.ball, M.chain(head, M.T(0, 0.17, 0.12), M.S(0.46, 0.16, 0.3)), L.hair]);
-    if (L.bun) out.push([GEO.ball, M.chain(head, M.T(0, 0.12, -0.3), M.S(0.22, 0.22, 0.22)), L.hair]);
-    if (L.cap) out.push([GEO.cyl, M.chain(head, M.T(0, 0.27, 0), M.S(0.5, 0.12, 0.5)), L.cap]);
-    [-1, 1].forEach(function (s) {
-      if (shut) out.push([GEO.ball, M.chain(head, M.T(s * 0.1, -0.03, 0.248), M.S(0.08, 0.018, 0.03)), C.dark]);
-      else out.push([GEO.ball, M.chain(head, M.T(s * 0.1, -0.01, 0.245), M.S(0.06, 0.09, 0.03)), C.dark]);
-      out.push([GEO.ball, M.chain(head, M.T(s * 0.17, -0.09, 0.22), M.S(0.08, 0.04, 0.03)), C.blush]);
-    });
+    const head = M.chain(hip, M.T(0, 0.80, this.lie ? 0.11 : 0));
+    oval(head, 0, 0, 0, 0.75, 0.69, 0.65, SKIN);
+    oval(head, 0, 0.11, -0.08, 0.78, 0.57, 0.65, L.hair);
+    oval(head, -0.12, 0.19, 0.19, 0.46, 0.23, 0.31, L.hair);
+    oval(head, 0.17, 0.22, 0.17, 0.35, 0.20, 0.32, L.hair);
+    if (L.bun) oval(head, 0, 0.21, -0.35, 0.28, 0.27, 0.26, L.hair);
+    if (L.cap) oval(head, 0, 0.32, -0.01, 0.64, 0.17, 0.60, L.cap);
+    [-1, 1].forEach(function (side) {
+      oval(head, side * 0.33, -0.025, 0.018, 0.18, 0.31, 0.28, L.hair);
+      oval(head, side * 0.14, -0.02, 0.298, 0.063, this.eyesShut ? 0.018 : 0.091, 0.033, C.dark, GEO.detail);
+      if (!this.eyesShut) oval(head, side * 0.14 - 0.009, 0.002, 0.313, 0.019, 0.020, 0.012, C.white, GEO.detail);
+      oval(head, side * 0.235, -0.105, 0.232, 0.125, 0.054, 0.053, C.blush, GEO.detail);
+    }, this);
+    oval(head, 0, -0.105, 0.308, 0.048, 0.028, 0.025, [0.46, 0.22, 0.20], GEO.detail);
     return out;
   };
 
   const LOOKS = {
     gown: null, // 아래에서 player 머리 + doctor 가운으로 만들어요
-    player: { top: [0.82, 0.66, 0.44], pants: [0.4, 0.36, 0.33], hair: [0.17, 0.13, 0.1], sash: [0.58, 0.42, 0.28], shoes: [0.88, 0.86, 0.8] },
+    player: { top: [0.98, 0.73, 0.40], pants: [0.36, 0.43, 0.48], hair: [0.24, 0.16, 0.12], stitch: [0.98, 0.90, 0.66], shoes: [0.88, 0.86, 0.8] },
     doctor: { top: C.white, pants: [0.28, 0.3, 0.35], hair: [0.14, 0.12, 0.11], coat: true },
-    nurse: { top: [0.55, 0.76, 0.74], pants: [0.55, 0.76, 0.74], hair: [0.2, 0.14, 0.1], bun: true, shoes: C.white },
-    patientA: { top: [0.64, 0.7, 0.8], pants: [0.64, 0.7, 0.8], hair: [0.3, 0.28, 0.27] },
-    patientB: { top: [0.64, 0.7, 0.8], pants: [0.64, 0.7, 0.8], hair: [0.12, 0.1, 0.09] },
+    nurse: { top: [0.47, 0.78, 0.69], pants: [0.47, 0.78, 0.69], hair: [0.2, 0.14, 0.1], bun: true, shoes: C.white },
+    patientA: { top: [0.64, 0.73, 0.89], pants: [0.64, 0.73, 0.89], hair: [0.3, 0.28, 0.27] },
+    patientB: { top: [0.64, 0.73, 0.89], pants: [0.64, 0.73, 0.89], hair: [0.12, 0.1, 0.09] },
     visitor: { top: [0.78, 0.5, 0.45], pants: [0.3, 0.3, 0.36], hair: [0.25, 0.18, 0.12] },
     guestA: { top: [0.55, 0.68, 0.45], pants: [0.42, 0.36, 0.3], hair: [0.12, 0.1, 0.09], bun: true },
     guestB: { top: [0.92, 0.82, 0.5], pants: [0.3, 0.34, 0.45], hair: [0.35, 0.24, 0.16] },
@@ -1507,7 +1511,7 @@
     '  vec4 w = uModel * vec4(aPos, 1.0);',
     '  vW = w.xyz;',
     '  vec3 x = uModel[0].xyz, y = uModel[1].xyz, z = uModel[2].xyz;',
-    '  vN = cross(y, z) * aNor.x + cross(z, x) * aNor.y + cross(x, y) * aNor.z;',
+    '  vN = normalize(cross(y, z) * aNor.x + cross(z, x) * aNor.y + cross(x, y) * aNor.z);',
     '  vC = aCol;',
     '  vec3 nn = normalize(vN);',
     '  float facing = 1.0 - abs(dot(nn, uSunDirV));',
@@ -1707,7 +1711,7 @@
     r.meshes = uploadBatch(r.batch);
     r.batch = null;
   });
-  const UNIT = { cube: uploadGeo(GEO.cube), ball: uploadGeo(GEO.ball), cyl: uploadGeo(GEO.cyl) };
+  const UNIT = new Map(Object.values(GEO).map((geo) => [geo, uploadGeo(geo)]));
 
   /* ---- 강의실 스크린: 오늘의 밈 강의 ---- */
   // [밈, 사용법, 예시]  날짜(한국 시간)마다 하나씩 돌아가요
@@ -1935,7 +1939,7 @@
     gl.enableVertexAttribArray(2);
     boundMesh = null;
   }
-  const unitOf = (geo) => (geo === GEO.cube ? UNIT.cube : geo === GEO.ball ? UNIT.ball : UNIT.cyl);
+  const unitOf = (geo) => UNIT.get(geo);
 
   // 사람들
   LOOKS.gown = Object.assign({}, LOOKS.doctor, { hair: LOOKS.player.hair, shoes: LOOKS.player.shoes });
@@ -2980,12 +2984,12 @@
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    steamParts().forEach(function (s) { draw(UNIT.ball, s.m, [1.05, 1.05, 1.05], s.a); });
+    steamParts().forEach(function (s) { draw(unitOf(GEO.ball), s.m, [1.05, 1.05, 1.05], s.a); });
     HEATERS.forEach(function (h) {
       if (!h.on) return;
       const a = 0.3 + Math.sin(time * 2.2 + h.x) * 0.05;
-      draw(UNIT.cyl, M.chain(M.T(h.x, (h.y + FLOOR + 0.7) / 2, h.z), M.S(0.7, h.y - FLOOR - 0.75, 0.7)), [1.6, 0.75, 0.35], a * 0.6);
-      draw(UNIT.ball, M.chain(M.T(h.x, FLOOR + 0.8, h.z), M.S(1.1, 0.3, 1.3)), [1.7, 0.8, 0.35], a);
+      draw(unitOf(GEO.cyl), M.chain(M.T(h.x, (h.y + FLOOR + 0.7) / 2, h.z), M.S(0.7, h.y - FLOOR - 0.75, 0.7)), [1.6, 0.75, 0.35], a * 0.6);
+      draw(unitOf(GEO.ball), M.chain(M.T(h.x, FLOOR + 0.8, h.z), M.S(1.1, 0.3, 1.3)), [1.7, 0.8, 0.35], a);
     });
     ROOFS.forEach(function (r) {
       if (r.alpha <= 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, r.alpha); });
