@@ -2973,7 +2973,7 @@
   lookEl.addEventListener('pointerdown', function (e) {
     e.preventDefault(); e.stopPropagation();
     look.id = e.pointerId;
-    lookEl.setPointerCapture(e.pointerId);
+    try { lookEl.setPointerCapture(e.pointerId); } catch (err) { /* 잡지 못해도 움직임은 받아요 */ }
     lookMove(e);
   });
   lookEl.addEventListener('pointermove', function (e) { if (e.pointerId === look.id) lookMove(e); });
