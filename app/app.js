@@ -2222,8 +2222,8 @@
   }
   function checkClinic() {
     if (player.clinic < 0) return;
-    const r = CLINIC.rooms[player.clinic];
-    if (player.x < r[0] || player.x > r[1] || player.z < CLINIC.z0 || player.z > CLINIC.zr + 0.15) leaveClinic();
+    // 마루 · 복도 · 회랑 · 치료실 같은 건물 바닥 위에선 가운이 그대로, 잔디 · 마당 땅에 내려서면 풀려요
+    if (!player.inAir && !player.spot && player.y < 0.3) leaveClinic();
   }
   const START = { x: 0, z: FENCE.z1 + 3.6, yaw: Math.PI }; // 담장 밖 정문 앞
   function resetPlayer() {
