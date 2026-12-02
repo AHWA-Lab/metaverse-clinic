@@ -564,6 +564,7 @@
   const FENCE = { x0: -24, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
   const HALL = { x0: 27.2, x1: 42.8, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
   const INDOOR = []; // 실내를 밝히는 구역 [x0, z0, x1, z1, 높이]
+  const HEATERS = []; // 적외선 온열기 { x, y, z, on }
   const POND = { x0: -18, x1: 18, z0: -46, z1: -26 }; // 누각 연못
   const PAV = { x0: -8, x1: 8, z0: -40, z1: -30, base: 0.6, up: 3.25, top: 7.2 }; // 누각
 
@@ -816,30 +817,31 @@
     // 복도 등
     [-13, -7, -1.6, 4, 10, 15].forEach(function (x) { lamp(x + 1.5, WALL_TOP - 0.25, -11.8, 0.8); });
 
+    // 적외선 온열기: 침상 옆 기둥에서 팔이 뻗어 몸 위를 비춰요 (머리 부분은 켜고 끄며 따로 그려요)
+    function heater(bx, chestZ, side) {
+      const px = bx + side * 0.66, top = FLOOR + 1.85;
+      cyl(b, px, FLOOR + 0.03, chestZ, 0.36, 0.06, C.steel);
+      cyl(b, px, (FLOOR + top) / 2, chestZ, 0.05, top - FLOOR, C.steel);
+      boxUp(b, Math.min(px, bx + side * 0.12), Math.max(px, bx + side * 0.12), chestZ - 0.03, chestZ + 0.03, top - 0.05, top + 0.01, C.steel);
+      addBlock(px - 0.2, px + 0.2, chestZ - 0.2, chestZ + 0.2);
+      HEATERS.push({ x: bx + side * 0.12, y: top - 0.12, z: chestZ, on: false });
+    }
+    // 뒷줄: 베개가 북쪽 벽, 앞줄: 베개가 가운데 통로 쪽(북쪽)
+    const BACK = [-21.0, -19.0], FRONT = [-16.6, -14.6];
     // 치료실 1
-    tags.push({ text: '치료실 1', pos: [7.6, 3.2, -17.4], kind: 'room' });
-    [5.9, 7.6, 9.3].forEach(function (x) { bed(x, -21.0, -19.0, FLOOR); });
-    [6.75, 8.45].forEach(function (x) { curtain(x, -21.05, -20.3, FLOOR); });
-    boxUp(b, 5.1, 5.6, -16.9, -16.5, FLOOR + 0.75, FLOOR + 0.8, C.steel);
-    boxUp(b, 5.1, 5.6, -16.9, -16.5, FLOOR + 0.35, FLOOR + 0.38, C.steel);
-    [[5.13, -16.87], [5.57, -16.87], [5.13, -16.53], [5.57, -16.53]].forEach(function (p) {
-      boxUp(b, p[0] - 0.015, p[0] + 0.015, p[1] - 0.015, p[1] + 0.015, FLOOR, FLOOR + 0.75, C.steel);
-    });
-    box(b, 5.35, FLOOR + 0.83, -16.7, 0.24, 0.05, 0.16, C.white);
-    addBlock(5.05, 5.65, -16.95, -16.45);
-    pot(b, 10.0, FLOOR, -14.1, 1.0);
-    lamp(7.6, WALL_TOP - 0.3, -17.6);
+    tags.push({ text: '치료실 1', pos: [7.6, 3.2, -17.6], kind: 'room' });
+    [5.9, 7.6, 9.3].forEach(function (x) { bed(x, BACK[0], BACK[1], FLOOR); heater(x, -20.25, x > 9 ? 1 : -1); });
+    [5.9, 9.3].forEach(function (x) { bed(x, FRONT[0], FRONT[1], FLOOR); heater(x, -15.85, x > 9 ? 1 : -1); });
+    [6.75, 8.45].forEach(function (x) { curtain(x, -21.05, -20.75, FLOOR); });
+    pot(b, 10.05, FLOOR, -13.95, 0.8);
+    lamp(7.6, WALL_TOP - 0.3, -17.8);
 
     // 치료실 2
-    tags.push({ text: '치료실 2', pos: [13.2, 3.2, -17.4], kind: 'room' });
-    [12.0, 14.4].forEach(function (x) { bed(x, -21.0, -19.0, FLOOR); });
-    curtain(13.2, -21.05, -20.3, FLOOR);
-    cyl(b, 15.4, FLOOR + 0.7, -18.4, 0.03, 1.4, C.steel);
-    cyl(b, 15.4, FLOOR + 0.02, -18.4, 0.22, 0.04, C.steel);
-    box(b, 15.2, FLOOR + 1.45, -18.6, 0.34, 0.14, 0.3, C.steel);
-    addBlock(15.15, 15.65, -18.65, -18.15);
-    pot(b, 15.5, FLOOR, -14.1, 0.9);
-    lamp(13.2, WALL_TOP - 0.3, -17.6);
+    tags.push({ text: '치료실 2', pos: [13.2, 3.2, -17.6], kind: 'room' });
+    [11.3, 13.2, 15.1].forEach(function (x) { bed(x, BACK[0], BACK[1], FLOOR); heater(x, -20.25, x > 14 ? -1 : 1); });
+    [11.3, 15.1].forEach(function (x) { bed(x, FRONT[0], FRONT[1], FLOOR); heater(x, -15.85, x > 14 ? -1 : 1); });
+    [12.25, 14.15].forEach(function (x) { curtain(x, -21.05, -20.75, FLOOR); });
+    lamp(13.2, WALL_TOP - 0.3, -17.8);
 
     /* ==== 서쪽 채: 탕전실 · 약재실 ==== */
     function wing(side) {
@@ -1392,9 +1394,9 @@
     [-11.6, -19.75, 0], [-11.6, -14.4, 0], [-13.2, -14.4, 0], [-13.2, -12.4, 0],
     [7.6, -12.4, 0], [7.6, -14.4, 0], [8.25, -15.5, 0],
     [8.25, -19.6, 8, -Math.PI / 2, 'work'],
-    [8.25, -15.5, 0], [7.6, -14.4, 0], [7.6, -12.4, 0], [13.2, -12.4, 0], [13.2, -14.4, 0], [13.3, -15.5, 0],
-    [13.3, -19.6, 7, Math.PI / 2, 'work'],
-    [13.3, -15.5, 0], [13.2, -14.4, 0], [13.2, -12.4, 0], [-13.2, -12.4, 0], [-13.2, -14.4, 0], [-11.6, -14.4, 0], [-11.6, -19.75, 0],
+    [8.25, -15.5, 0], [7.6, -14.4, 0], [7.6, -12.4, 0], [13.2, -12.4, 0], [13.2, -14.4, 0], [12.25, -17.8, 0],
+    [12.25, -19.6, 7, -Math.PI / 2, 'work'],
+    [12.25, -17.8, 0], [13.2, -14.4, 0], [13.2, -12.4, 0], [-13.2, -12.4, 0], [-13.2, -14.4, 0], [-11.6, -14.4, 0], [-11.6, -19.75, 0],
   ];
   const NURSE_PATH = [
     [0.0, -20.3, 7, 0, 'stand'],
@@ -1404,9 +1406,9 @@
     [-19.2, -2.9, 0], [-17.0, -2.9, 0], [-17.0, 4.9, 0],
     [-19.0, 4.9, 5, -Math.PI / 2, 'work'],
     [-17.0, 4.4, 0], [-15.1, 4.4, 0], [-13.6, 4.4, 0], [-6.0, 4.4, 0], [1.0, -8.4, 0], [1.0, -9.2, 0], [1.2, -10.3, 0], [1.2, -12.4, 0],
-    [7.6, -12.4, 0], [7.6, -14.4, 0], [10.0, -15.5, 0],
-    [10.0, -19.6, 6, -Math.PI / 2, 'work'],
-    [10.0, -15.5, 0], [7.6, -14.4, 0], [7.6, -12.4, 0], [1.2, -12.4, 0], [1.2, -17.6, 0], [2.2, -17.8, 0], [2.2, -20.3, 0],
+    [7.6, -12.4, 0], [7.6, -14.4, 0], [7.6, -17.8, 0], [10.0, -17.8, 0],
+    [10.0, -19.4, 6, -Math.PI / 2, 'work'],
+    [10.0, -17.8, 0], [7.6, -17.8, 0], [7.6, -14.4, 0], [7.6, -12.4, 0], [1.2, -12.4, 0], [1.2, -17.6, 0], [2.2, -17.8, 0], [2.2, -20.3, 0],
   ];
 
   function Npc(look, path, name, speed) {
@@ -1718,8 +1720,9 @@
   // 침상 위 환자 (머리가 베개 쪽 북쪽)
   lying(LOOKS.patientA, 7.6, -19.1);
   lying(LOOKS.patientB, 9.3, -19.1);
-  lying(LOOKS.patientA, 14.4, -19.1);
-  const blankets = [[7.6, -20.2], [9.3, -20.2], [14.4, -20.2]];
+  lying(LOOKS.patientA, 11.3, -19.1);
+  const blankets = [[7.6, -20.2], [9.3, -20.2], [11.3, -20.2]];
+  HEATERS.forEach(function (h) { if (Math.abs(h.z + 20.25) < 0.1 && [7.6, 9.3, 11.3].some(function (x) { return Math.abs(h.x - x) < 0.2; })) h.on = true; });
   // 대기 의자 손님, 다실 손님, 강의실 청중
   seated(LOOKS.visitor, 3.75, -16.5, 0, FLOOR + 0.47);
   seated(LOOKS.guestA, 20.4, -0.9, Math.PI, FLOOR + 0.48);
@@ -1763,8 +1766,13 @@
     { kind: 'sit', x: 36.2, z: hallRow(4) + 0.42, yaw: Math.PI, top: hallTop(4), a: [36.2, hallRow(4) + 1.05] },
     { kind: 'sit', x: 31.0, z: hallRow(6) + 0.42, yaw: Math.PI, top: hallTop(6), a: [31.0, hallRow(6) + 1.05] },
     { kind: 'sit', x: 39.6, z: hallRow(1) + 0.42, yaw: Math.PI, top: hallTop(1), a: [39.6, hallRow(1) + 1.05] },
-    { kind: 'lie', x: 5.9, z: -19.1, yaw: 0, top: FLOOR + 0.68, a: [5.9, -18.45] },                // 치료실 빈 침상
-    { kind: 'lie', x: 12.0, z: -19.1, yaw: 0, top: FLOOR + 0.68, a: [12.0, -18.45] },
+    { kind: 'lie', x: 5.9, z: -19.1, yaw: 0, top: FLOOR + 0.68, a: [5.9, -18.45] },                // 치료실 빈 침상 (뒷줄)
+    { kind: 'lie', x: 13.2, z: -19.1, yaw: 0, top: FLOOR + 0.68, a: [13.2, -18.45] },
+    { kind: 'lie', x: 15.1, z: -19.1, yaw: 0, top: FLOOR + 0.68, a: [15.1, -18.45] },
+    { kind: 'lie', x: 5.9, z: -14.7, yaw: 0, top: FLOOR + 0.68, a: [5.9, -14.1] },                // 앞줄
+    { kind: 'lie', x: 9.3, z: -14.7, yaw: 0, top: FLOOR + 0.68, a: [9.3, -14.1] },
+    { kind: 'lie', x: 11.3, z: -14.7, yaw: 0, top: FLOOR + 0.68, a: [11.3, -14.1] },
+    { kind: 'lie', x: 15.1, z: -14.7, yaw: 0, top: FLOOR + 0.68, a: [15.1, -14.1] },
     { kind: 'lie', x: -9.4, z: 12.85, yaw: Math.PI, top: ANNEX_FLOOR + 0.06, a: [-9.4, 12.35] },  // 별채 요
     { kind: 'lie', x: -11.0, z: 12.85, yaw: Math.PI, top: ANNEX_FLOOR + 0.06, a: [-11.0, 12.35] },
     { kind: 'lie', x: -6.0, z: -11.8, yaw: -Math.PI / 2, top: FLOOR, a: [-6.2, -11.0] },          // 마루 복도
@@ -1935,6 +1943,7 @@
   doctor.tag = makeTag('원장', 'npc');
   nurse.tag = makeTag('간호조무사', 'npc');
   SPOTS.forEach(function (sp) { sp.el = makeTag(sp.kind === 'sit' ? '앉기' : '눕기', 'spot'); });
+  HEATERS.forEach(function (h) { h.el = makeTag(h.on ? '온열기 끄기' : '온열기 켜기', 'spot'); h.tagPos = [h.x, h.y + 0.45, h.z]; });
 
   /* ---- 김 ---- */
   const steam = [];
@@ -2068,8 +2077,29 @@
     }
     return null;
   }
+  function toggleHeater(h) {
+    h.on = !h.on;
+    h.el.textContent = h.on ? '온열기 끄기' : '온열기 켜기';
+    note(h.on ? '온열기를 켰어요' : '온열기를 껐어요');
+    Sound.click(h.on);
+  }
   function onTap(sx, sy) {
     if (!view.vp) return;
+    // 온열기 가까이를 누르면 켜고 꺼요
+    let heat = null, hd = 40;
+    HEATERS.forEach(function (h) {
+      if (Math.hypot(h.x - player.x, h.z - player.z) > 7) return;
+      [h.tagPos, [h.x, h.y, h.z]].forEach(function (pos) {
+        const q = project(view.vp, pos);
+        if (!q) return;
+        const d = Math.hypot(q[0] - sx, q[1] - sy);
+        if (d < hd) { hd = d; heat = h; }
+      });
+    });
+    if (heat) {
+      toggleHeater(heat);
+      return;
+    }
     // 자리 이름표 가까이를 누르면 그 자리로 가요
     let pick = null, pd = 44;
     SPOTS.forEach(function (sp) {
@@ -2309,6 +2339,13 @@
     blankets.forEach(function (bl) {
       out.push([GEO.cube, M.chain(M.T(bl[0], FLOOR + 0.8, bl[1] + 0.45), M.S(0.82, 0.14, 1.2)), C.sage]);
     });
+    HEATERS.forEach(function (h) {
+      const m = M.chain(M.T(h.x, h.y, h.z), M.RZ(0));
+      out.push([GEO.cyl, M.chain(m, M.S(0.5, 0.14, 0.5)), [0.42, 0.4, 0.4]]);
+      if (h.on) out.push([GEO.cyl, M.chain(m, M.T(0, 0.02, 0), M.S(0.56, 0.06, 0.56)), [1.8, 0.75, 0.3]]);
+      const k = h.on ? 0.85 + Math.sin(time * 2.2 + h.x) * 0.08 : 0;
+      out.push([GEO.cyl, M.chain(m, M.T(0, -0.08, 0), M.S(0.42, 0.03, 0.42)), h.on ? [2.4 * k, 1.0 * k, 0.4 * k] : [0.3, 0.2, 0.17]]);
+    });
     if (marker) {
       const r = 0.34 + Math.sin(time * 6) * 0.05;
       out.push([GEO.cyl, M.chain(M.T(marker.x, standAt(marker.x, marker.z, player.y) + 0.03, marker.z), M.S(r, 0.02, r)), [0.98, 0.8, 0.42]]);
@@ -2421,6 +2458,12 @@
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     steamParts().forEach(function (s) { draw(UNIT.ball, s.m, [1.05, 1.05, 1.05], s.a); });
+    HEATERS.forEach(function (h) {
+      if (!h.on) return;
+      const a = 0.3 + Math.sin(time * 2.2 + h.x) * 0.05;
+      draw(UNIT.cyl, M.chain(M.T(h.x, (h.y + FLOOR + 0.7) / 2, h.z), M.S(0.7, h.y - FLOOR - 0.75, 0.7)), [1.6, 0.75, 0.35], a * 0.6);
+      draw(UNIT.ball, M.chain(M.T(h.x, FLOOR + 0.8, h.z), M.S(1.1, 0.3, 1.3)), [1.7, 0.8, 0.35], a);
+    });
     ROOFS.forEach(function (r) {
       if (r.alpha <= 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, r.alpha); });
     });
@@ -2457,6 +2500,10 @@
       const d = Math.hypot(sp.tagPos[0] - player.x, sp.tagPos[2] - player.z);
       const show = sp === player.spot || sp === goalSpot || (player.spot && d < 2.2) ? 0 : 1;
       placeTag(sp.el, vp, sp.tagPos, clamp((6.5 - d) / 2, 0, 1) * show);
+    });
+    HEATERS.forEach(function (h) {
+      const d = Math.hypot(h.x - player.x, h.z - player.z);
+      placeTag(h.el, vp, h.tagPos, clamp((4.5 - d) / 1.5, 0, 1));
     });
     [doctor, nurse].forEach(function (n) {
       const d = Math.hypot(n.x - player.x, n.z - player.z);
@@ -2541,8 +2588,26 @@
       tone(t, f, 0.05 * lv, 0.07, 'sine', f * 1.8, 0.05);
     }
 
+    let humGain = null;
     return {
       get on() { return on; },
+      click(up) {
+        if (!on || !ctx) return;
+        const t = ctx.currentTime;
+        tone(t, up ? 1400 : 900, 0.05, 0.05, 'square');
+        tone(t + 0.03, up ? 1900 : 700, 0.03, 0.04, 'square');
+      },
+      hum(level) {
+        if (!on || !ctx) return;
+        if (!humGain) {
+          const o = ctx.createOscillator(), f = ctx.createBiquadFilter();
+          o.type = 'sawtooth'; o.frequency.value = 120;
+          f.type = 'lowpass'; f.frequency.value = 260;
+          humGain = ctx.createGain(); humGain.gain.value = 0;
+          o.connect(f); f.connect(humGain); humGain.connect(master); o.start();
+        }
+        humGain.gain.setTargetAtTime(0.012 * level, ctx.currentTime, 0.3);
+      },
       start() {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return false;
@@ -2600,6 +2665,9 @@
     let near = Infinity;
     steamSources.forEach(function (sp) { near = Math.min(near, Math.hypot(sp[0] - player.x, sp[2] - player.z)); });
     Sound.update(time, outdoor, clamp(1 - (near - 1) / 6, 0, 1));
+    let warm = Infinity;
+    HEATERS.forEach(function (h) { if (h.on) warm = Math.min(warm, Math.hypot(h.x - player.x, h.z - player.z)); });
+    Sound.hum(clamp(1 - (warm - 0.5) / 3, 0, 1));
   }
 
   let last = performance.now();
