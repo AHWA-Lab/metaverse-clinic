@@ -2181,22 +2181,38 @@
   }, { passive: false });
 
   // 키보드 (컴퓨터에서 볼 때)
+  // e.key 는 한글 입력 상태(Process)나 맥 Option 조합 글자로 바뀌어서, 자판 위치인 e.code 로 읽어요
   const keys = {};
+  const CODE = {
+    KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd',
+    ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright',
+    ShiftLeft: 'shift', ShiftRight: 'shift',
+  };
+  const JUMP_CODES = { AltLeft: 1, AltRight: 1, Space: 1, KeyJ: 1 };
+  let wantJump = false, runToggle = false;
+  function keyName(e) {
+    if (CODE[e.code]) return CODE[e.code];
+    const k = (e.key || '').toLowerCase();
+    return k === 'shift' ? 'shift' : k;
+  }
   window.addEventListener('keydown', function (e) {
-    const k = e.key.toLowerCase();
-    if (k === 'alt') {
-      e.preventDefault(); // 브라우저 메뉴가 열리지 않게
-      if (!e.repeat) wantJump = true;
+    const jump = JUMP_CODES[e.code] || e.key === 'Alt';
+    if (jump || e.code === 'Space') e.preventDefault(); // 브라우저 메뉴 · 화면 내림 · 단추 누름을 막아요
+    if (jump && !e.repeat) wantJump = true;
+    if (e.code === 'KeyR' && !e.repeat) {
+      runToggle = !runToggle;
+      note(runToggle ? '달리기로 바꿨어요. R 을 다시 누르면 걸어요' : '걷기로 바꿨어요');
     }
-    keys[k] = true;
+    keys[keyName(e)] = true;
+    if (e.shiftKey) keys.shift = true;
   });
   window.addEventListener('keyup', function (e) {
-    const k = e.key.toLowerCase();
-    if (k === 'alt') e.preventDefault();
-    keys[k] = false;
+    if (JUMP_CODES[e.code] || e.key === 'Alt') e.preventDefault();
+    keys[keyName(e)] = false;
+    if (!e.shiftKey) keys.shift = false;
   });
   window.addEventListener('blur', function () { Object.keys(keys).forEach(function (k) { keys[k] = false; }); });
-  let wantJump = false;
+  const isRunning = () => keys.shift || runToggle;
 
   /* ---- 눌러서 가기 ---- */
   const view = { eye: [0, 0, 0], target: [0, 0, 0], fov: 1, vp: null };
@@ -2331,6 +2347,7 @@
   }
 
   document.getElementById('resetBtn').addEventListener('click', function () {
+    this.blur();
     if (player.spot) standUp();
     cancelRoute();
     resetPlayer();
@@ -2383,7 +2400,7 @@
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      stepPlayer(mx / l, mz / l, 2.6 * amt * (keys.shift ? RUN : 1), dt);
+      stepPlayer(mx / l, mz / l, 2.6 * amt * (isRunning() ? RUN : 1), dt);
       player.walk = lerp(player.walk, amt, k);
     } else if (player.spot) {
       // 자리에 앉거나 누워 있어요
@@ -2415,7 +2432,7 @@
           if (sp) sitDown(sp);
         }
       } else {
-        stepPlayer(dx / d, dz / d, Math.min(2.4 * (keys.shift ? RUN : 1), d * 4 + 0.6), dt);
+        stepPlayer(dx / d, dz / d, Math.min(2.4 * (isRunning() ? RUN : 1), d * 4 + 0.6), dt);
         player.walk = lerp(player.walk, 1, k);
         // 오래 못 다가가면 멈춰요
         if (d < bestD - 0.02) { bestD = d; stuck = 0; } else if ((stuck += dt) > 1.2) cancelRoute();
@@ -2843,6 +2860,7 @@
 
   const soundBtn = document.getElementById('soundBtn');
   soundBtn.addEventListener('click', function () {
+    this.blur();
     if (Sound.on) Sound.stop();
     else if (!Sound.start()) {
       note('이 기기에서는 소리를 낼 수 없어요');
