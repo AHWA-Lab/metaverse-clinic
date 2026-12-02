@@ -477,7 +477,8 @@
     if (cur < x1) segs.push([cur, x1]);
     segs.forEach(function (s) {
       wallPiece(b, 'x', z, s[0], s[1], y0, y1, th, o);
-      addBlock(s[0], s[1], z - th / 2 - 0.05, z + th / 2 + 0.05);
+      addBlock(s[0], s[1], z - th / 2 - 0.05, z + th / 2 + 0.05, null, y1);
+      addFloor(s[0], s[1], z - th / 2 - 0.05, z + th / 2 + 0.05, y1, true);
       addCamWall(s[0], s[1], y0 - 0.6, y1 + 0.1, z - th / 2 - 0.08, z + th / 2 + 0.08);
     });
     gaps.forEach(function (g) { addCamWall(g[0], g[1], y1 - 0.62, y1 + 0.1, z - th / 2 - 0.08, z + th / 2 + 0.08); });
@@ -501,7 +502,8 @@
     if (cur < z1) segs.push([cur, z1]);
     segs.forEach(function (s) {
       wallPiece(b, 'z', x, s[0], s[1], y0, y1, th, o);
-      addBlock(x - th / 2 - 0.05, x + th / 2 + 0.05, s[0], s[1]);
+      addBlock(x - th / 2 - 0.05, x + th / 2 + 0.05, s[0], s[1], null, y1);
+      addFloor(x - th / 2 - 0.05, x + th / 2 + 0.05, s[0], s[1], y1, true);
       addCamWall(x - th / 2 - 0.08, x + th / 2 + 0.08, y0 - 0.6, y1 + 0.1, s[0], s[1]);
     });
     gaps.forEach(function (g) { addCamWall(x - th / 2 - 0.08, x + th / 2 + 0.08, y1 - 0.62, y1 + 0.1, g[0], g[1]); });
@@ -560,7 +562,9 @@
   const SIGNS = []; // 현판 { text, sub, x, y, z, face, w, h }
   const PLAYER_NAME = '사용자명'; // 로빈 사용자 이름을 받을 수 있으면 여기로 바꿔요
   // 진료동 (강의실 뒤 북동쪽): 진료실 1 · 2 · 3
-  const CLINIC = { x0: 27.0, x1: 43.2, z0: -34.2, zr: -28.6, z1: -26.8, rooms: [[27.0, 32.4], [32.4, 37.8], [37.8, 43.2]] };
+  const CLINIC = { x0: -13, x1: 13, z0: -41, zr: -34, z1: -32.2, rooms: [[-13, -7.2], [-7.2, -1.4], [-1.4, 4.4]], ward: [4.4, 13] };
+  // 접수 · 대기(대청) 뒤에서 진료동까지 이어지는 회랑
+  const GALLERY = { x0: 2.0, x1: 4.2, z0: CLINIC.z1, z1: -21.6, door: [2.4, 3.8], top: 3.2 };
   // 문 위 현판. face 는 현판 앞면이 보는 쪽, (x, y, z) 는 붙는 벽 겉면
   function hyunpan(b, text, x, y, z, face, w, h, sub) {
     w = w || 1.3; h = h || 0.38;
@@ -719,13 +723,15 @@
         for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, s, Math.min(a1, s + 0.5), at - 0.27, at + 0.27, rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
         boxUp(b, a0, a1, at - 0.22, at + 0.22, h0, h1, C.plaster);
         addRoof(b, { axis: 'x', cx: (a0 + a1) / 2, cz: at, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
-        addBlock(a0, a1, at - 0.3, at + 0.3);
+        addBlock(a0, a1, at - 0.3, at + 0.3, null, h1 + 0.28);
+        addFloor(a0, a1, at - 0.3, at + 0.3, h1 + 0.28, true);
       } else {
         boxUp(b, at - 0.25, at + 0.25, a0, a1, 0, h0, C.stone, 0.05);
         for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, at - 0.27, at + 0.27, s, Math.min(a1, s + 0.5), rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
         boxUp(b, at - 0.22, at + 0.22, a0, a1, h0, h1, C.plaster);
         addRoof(b, { axis: 'z', cx: at, cz: (a0 + a1) / 2, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
-        addBlock(at - 0.3, at + 0.3, a0, a1);
+        addBlock(at - 0.3, at + 0.3, a0, a1, null, h1 + 0.28);
+        addFloor(at - 0.3, at + 0.3, a0, a1, h1 + 0.28, true);
       }
     }
     const GZ = FENCE.z1;
@@ -762,7 +768,7 @@
     boxUp(b, -16, -4.8, RZ0, RZ1, FLOOR, FLOOR + 0.015, C.jangpan);
     boxUp(b, 4.8, 16, RZ0, RZ1, FLOOR, FLOOR + 0.015, C.jangpan);
     planks(-4.8, 4.8, RZ0, RZ1, FLOOR, true);               // 대청
-    wallX(b, RZ0, -16, 16, FLOOR, WALL_TOP);
+    wallX(b, RZ0, -16, 16, FLOOR, WALL_TOP, { gaps: [GALLERY.door] });
     wallZ(b, -16, RZ0, RZ1, FLOOR, WALL_TOP);
     wallZ(b, 16, RZ0, RZ1, FLOOR, WALL_TOP);
     [-10.4, -4.8, 4.8, 10.4].forEach(function (x) { wallZ(b, x, RZ0, RZ1, FLOOR, WALL_TOP, { th: 0.14 }); });
@@ -822,7 +828,7 @@
     cyl(b, -1.4, FLOOR + 1.2, -19.3, 0.08, 0.14, C.clay);
     ball(b, -1.4, FLOOR + 1.38, -19.3, 0.26, 0.24, 0.26, C.leaf2);
     cabinet('x', -21.1, -4.4, -1.8, FLOOR, 1.9, 1);
-    cabinet('x', -21.1, 1.8, 4.4, FLOOR, 1.9, 1);
+    pot(b, 4.35, FLOOR, -20.8, 0.9);
     bench(-4.2, -2.4, -16.4, FLOOR);
     bench(2.4, 4.2, -16.4, FLOOR);
     bench(-4.2, -2.4, -14.8, FLOOR);
@@ -1061,114 +1067,11 @@
     addRoof(hallRoof, { axis: 'z', cx: 35, cz: (H.z0 + H.z1) / 2, W: H.z1 - H.z0 + 1.8, D: H.x1 - H.x0 + 2.4, H: 4.6, base: H.top + 0.05, lift: 0.7 });
     INDOOR.push([ix0, H.z0, ix1, H.z1, H.top - 0.2]);
 
-    // 마루 복도 양 끝으로 내려가는 댓돌 (뒤뜰 누각으로 가는 길)
+    // 마루 복도 양 끝으로 내려가는 댓돌 (뒤뜰로 가는 길)
     stepUp(-17.6, -17.0, -12.8, -11.0, 0.28);
     stepUp(17.0, 17.6, -12.8, -11.0, 0.28);
 
-    /* ==== 뒤뜰: 연못과 누각 ==== */
-    const P = PAV, Q = POND;
-    // 못 둘레 돌과 물
-    boxUp(b, Q.x0, Q.x1, Q.z0, Q.z1, 0, 0.04, C.water);
-    for (let x = Q.x0; x < Q.x1; x += 0.7) {
-      boxUp(b, x, x + 0.66, Q.z1, Q.z1 + 0.5, 0, 0.3, C.stone, 0.06);
-      boxUp(b, x, x + 0.66, Q.z0 - 0.5, Q.z0, 0, 0.3, C.stone, 0.06);
-    }
-    for (let z = Q.z0 - 0.5; z < Q.z1 + 0.5; z += 0.7) {
-      boxUp(b, Q.x0 - 0.5, Q.x0, z, z + 0.66, 0, 0.3, C.stone, 0.06);
-      boxUp(b, Q.x1, Q.x1 + 0.5, z, z + 0.66, 0, 0.3, C.stone, 0.06);
-    }
-    addFloor(Q.x0 - 0.5, Q.x1 + 0.5, Q.z1, Q.z1 + 0.5, 0.3);
-    addFloor(Q.x0 - 0.5, Q.x1 + 0.5, Q.z0 - 0.5, Q.z0, 0.3);
-    addFloor(Q.x0 - 0.5, Q.x0, Q.z0 - 0.5, Q.z1 + 0.5, 0.3);
-    addFloor(Q.x1, Q.x1 + 0.5, Q.z0 - 0.5, Q.z1 + 0.5, 0.3);
-    // 물에는 못 들어가요 (다리와 누각 바닥만 빼고)
-    addBlock(Q.x0, Q.x1, Q.z0, P.z0);
-    addBlock(Q.x0, P.x0, P.z0, Q.z1);
-    addBlock(P.x1, Q.x1, P.z0, Q.z1);
-    addBlock(P.x0, -1.6, P.z1, Q.z1);
-    addBlock(1.6, P.x1, P.z1, Q.z1);
-    // 연잎과 연꽃
-    for (let i = 0; i < 40; i++) {
-      const x = rr(Q.x0 + 1, Q.x1 - 1), z = rr(Q.z0 + 1, Q.z1 - 1);
-      if (x > P.x0 - 1 && x < P.x1 + 1 && z > P.z0 - 1) continue;
-      b.add(GEO.cyl, M.chain(M.T(x, 0.06, z), M.S(rr(0.5, 0.9), 0.02, rr(0.5, 0.9))), C.leaf2);
-      if (i % 3 === 0) ball(b, x + 0.1, 0.16, z, 0.2, 0.16, 0.2, C.flowerPink);
-    }
-    // 작은 섬 둘
-    [[-13.5, -42.5, 1.0], [13.0, -29.8, 0.9]].forEach(function (q) {
-      ball(b, q[0], 0, q[1], 4.2, 1.0, 3.4, C.grass2);
-      pine(b, q[0], q[1], q[2]);
-    });
-    // 돌다리
-    boxUp(b, -1.6, 1.6, P.z1, Q.z1 + 0.5, 0, 0.32, C.stone, 0.04);
-    addFloor(-1.6, 1.6, P.z1, Q.z1 + 0.5, 0.32);
-    [-1.5, 1.5].forEach(function (x) {
-      boxUp(b, x - 0.1, x + 0.1, P.z1, Q.z1, 0.32, 0.9, C.stoneDark);
-      addBlock(x - 0.12, x + 0.12, P.z1, Q.z1);
-    });
-    // 돌 기단
-    boxUp(b, P.x0, P.x1, P.z0, P.z1, -0.2, P.base, C.stone, 0.03);
-    for (let x = P.x0; x < P.x1; x += 0.9) boxUp(b, x, x + 0.86, P.z1 - 0.03, P.z1 + 0.03, 0.1, P.base - 0.08, C.stoneDark, 0.1);
-    addFloor(P.x0, P.x1, P.z0, P.z1, P.base);
-    // 아래층 돌기둥 (네모)
-    const COLX = [-7.2, -4.3, -1.4, 1.4, 4.3, 7.2], COLZ = [-39.2, -36.6, -34.0, -31.8];
-    COLX.forEach(function (x) {
-      COLZ.forEach(function (z) {
-        boxUp(b, x - 0.28, x + 0.28, z - 0.28, z + 0.28, P.base, P.up - 0.25, C.stone, 0.04);
-        addBlock(x - 0.3, x + 0.3, z - 0.3, z + 0.3, P.base, P.up - 0.25);
-      });
-    });
-    // 2층 마루 (계단 구멍을 남겨요)
-    const HX0 = 5.2, HX1 = 7.0, HZ1 = P.z1 - 0.4, HZ0 = HZ1 - 9 * 0.4;
-    const slab = [[P.x0 + 0.2, P.x1 - 0.2, P.z0 + 0.4, HZ0], [P.x0 + 0.2, HX0, HZ0, HZ1], [HX1, P.x1 - 0.2, HZ0, HZ1]];
-    slab.forEach(function (q) {
-      boxUp(b, q[0], q[1], q[2], q[3], P.up - 0.25, P.up, C.wood);
-      planks(q[0], q[1], q[2], q[3], P.up, false);
-      addFloor(q[0], q[1], q[2], q[3], P.up, true);
-      addCamWall(q[0], q[1], P.up - 0.3, P.up, q[2], q[3]);
-    });
-    // 계단
-    const nS = 9, rise = (P.up - P.base) / nS;
-    for (let k = 0; k < nS; k++) {
-      const h = P.base + (k + 1) * rise, z1 = HZ1 - k * 0.4, z0 = z1 - 0.4;
-      boxUp(b, HX0 + 0.15, HX1 - 0.15, z0, z1, h - 0.12, h, C.woodLight);
-      addFloor(HX0 + 0.15, HX1 - 0.15, z0, z1, h, k > 2);
-    }
-    boxUp(b, HX0 + 0.05, HX0 + 0.15, HZ0, HZ1, P.base, P.up, C.woodDark);
-    boxUp(b, HX1 - 0.15, HX1 - 0.05, HZ0, HZ1, P.base, P.up, C.woodDark);
-    // 2층 난간
-    function rail(x0, x1, z0, z1) {
-      boxUp(b, x0, x1, z0, z1, P.up + 0.78, P.up + 0.86, C.woodLight);
-      const len = Math.max(x1 - x0, z1 - z0), alongX = x1 - x0 > z1 - z0;
-      for (let t = 0; t <= len; t += 0.5) {
-        const x = alongX ? x0 + t : (x0 + x1) / 2, z = alongX ? (z0 + z1) / 2 : z0 + t;
-        boxUp(b, x - 0.04, x + 0.04, z - 0.04, z + 0.04, P.up, P.up + 0.8, C.wood);
-      }
-      addBlock(x0, x1, z0, z1, P.up - 0.1, P.up + 1.2);
-    }
-    rail(P.x0 + 0.2, P.x1 - 0.2, P.z0 + 0.4, P.z0 + 0.5);
-    rail(P.x0 + 0.2, P.x1 - 0.2, P.z1 - 0.5, P.z1 - 0.4);
-    rail(P.x0 + 0.2, P.x0 + 0.3, P.z0 + 0.4, P.z1 - 0.4);
-    rail(P.x1 - 0.3, P.x1 - 0.2, P.z0 + 0.4, P.z1 - 0.4);
-    rail(HX0 - 0.1, HX0, HZ0 + 0.2, HZ1);
-    rail(HX1, HX1 + 0.1, HZ0 + 0.2, HZ1);
-    // 2층 나무 기둥 (둥글게)
-    COLX.forEach(function (x) {
-      COLZ.forEach(function (z) {
-        cyl(b, x, (P.up + P.top) / 2, z, 0.2, P.top - P.up, C.wood);
-        addBlock(x - 0.22, x + 0.22, z - 0.22, z + 0.22, P.up - 0.1, P.top);
-      });
-    });
-    const pavRoof = ROOF('pavilion', P.x0 - 1.5, P.x1 + 1.5, P.z0 - 1.5, P.z1 + 1.5);
-    [P.z0 + 0.6, P.z1 - 0.6].forEach(function (z) { boxUp(pavRoof, P.x0 - 0.3, P.x1 + 0.3, z - 0.15, z + 0.15, P.top - 0.3, P.top, C.wood); });
-    [P.x0 + 0.6, P.x1 - 0.6].forEach(function (x) { boxUp(pavRoof, x - 0.15, x + 0.15, P.z0 + 0.3, P.z1 - 0.3, P.top - 0.3, P.top, C.wood); });
-    boxUp(pavRoof, P.x0 + 0.4, P.x1 - 0.4, P.z0 + 0.4, P.z1 - 0.4, P.top - 0.06, P.top, C.woodLight);
-    addRoof(pavRoof, { axis: 'x', cx: 0, cz: (P.z0 + P.z1) / 2, W: P.x1 - P.x0 + 3.2, D: P.z1 - P.z0 + 3.6, H: 3.4, base: P.top, lift: 0.9 });
-    // 2층 마루 둘레 띠
-    boxUp(b, P.x0 - 0.1, P.x1 + 0.1, P.z0 - 0.1, P.z0 + 0.4, P.up - 0.45, P.up - 0.2, C.woodDark);
-    boxUp(b, P.x0 - 0.1, P.x1 + 0.1, P.z1 - 0.4, P.z1 + 0.1, P.up - 0.45, P.up - 0.2, C.woodDark);
-    [-1, 1].forEach(function (s) { lamp(s * 2.9, P.top - 0.35, (P.z0 + P.z1) / 2, 1.2); });
-    hyunpan(b, '연지루', 0, P.top - 0.5, P.z1 + 0.12, '+z', 2.4, 0.6);
+    /* ==== 뒤뜰 ==== */
     // 못가 버드나무 대신 감나무와 소나무, 길
     tree(b, -21.0, -30.0);
     addBlock(-21.25, -20.75, -30.25, -29.75);
@@ -1180,7 +1083,7 @@
       cyl(b, 19.6 + (i % 2 ? 0.12 : -0.12), 0.05, z, rr(0.28, 0.33), 0.06, C.stone, 0.08);
     }
 
-    /* ==== 진료동: 진료실 1 · 2 · 3 ==== */
+    /* ==== 진료동 (뒤뜰): 진료실 1 · 2 · 3 + 공용 치료실 ==== */
     (function () {
       const K = CLINIC;
       boxUp(b, K.x0 - 0.4, K.x1 + 0.4, K.z0 - 0.4, K.z1 + 0.4, 0, 0.5, C.stone, 0.03);
@@ -1192,17 +1095,18 @@
       wallX(b, K.z0, K.x0, K.x1, FLOOR, WALL_TOP);
       wallZ(b, K.x0, K.z0, K.zr, FLOOR, WALL_TOP);
       wallZ(b, K.x1, K.z0, K.zr, FLOOR, WALL_TOP);
-      K.rooms.slice(1).forEach(function (r) { wallZ(b, r[0], K.z0, K.zr, FLOOR, WALL_TOP, { th: 0.14 }); });
-      const doors = K.rooms.map(function (r) { const c = (r[0] + r[1]) / 2; return [c - 0.7, c + 0.7]; });
-      wallX(b, K.zr, K.x0, K.x1, FLOOR, WALL_TOP, { lattice: true, gaps: doors });
-      [K.x0 + 0.1, 32.4, 37.8, K.x1 - 0.1].forEach(function (x) { post(x, K.z1 - 0.15, 0.5, WALL_TOP); });
-      K.rooms.forEach(function (r) { const c = (r[0] + r[1]) / 2; stepUp(c - 0.8, c + 0.8, K.z1 + 0.4, K.z1 + 1.05, 0.28); });
+      K.rooms.forEach(function (r) { wallZ(b, r[1], K.z0, K.zr, FLOOR, WALL_TOP, { th: 0.14 }); });
+      const centers = K.rooms.map(function (r) { return (r[0] + r[1]) / 2; }).concat([(K.ward[0] + K.ward[1]) / 2]);
+      wallX(b, K.zr, K.x0, K.x1, FLOOR, WALL_TOP, { lattice: true, gaps: centers.map(function (c) { return [c - 0.7, c + 0.7]; }) });
+      [K.x0 + 0.1, -7.2, -1.4, 5.0, K.x1 - 0.1].forEach(function (x) { post(x, K.z1 - 0.15, 0.5, WALL_TOP); });
+      [centers[0], centers[1], centers[3]].forEach(function (c) { stepUp(c - 0.8, c + 0.8, K.z1 + 0.4, K.z1 + 1.05, 0.28); });
       const roof = ROOF('clinic', K.x0 - 1, K.x1 + 1, K.z0 - 1.2, K.z1 + 1.2);
       boxUp(roof, K.x0, K.x1, K.z1 - 0.27, K.z1 - 0.03, WALL_TOP - 0.2, WALL_TOP, C.wood);
-      addRoof(roof, { axis: 'x', cx: (K.x0 + K.x1) / 2, cz: (K.z0 + K.z1) / 2, W: K.x1 - K.x0 + 2.4, D: K.z1 - K.z0 + 2.8, H: 2.9, base: WALL_TOP + 0.05, lift: 0.5 });
+      addRoof(roof, { axis: 'x', cx: (K.x0 + K.x1) / 2, cz: (K.z0 + K.z1) / 2, W: K.x1 - K.x0 + 2.4, D: K.z1 - K.z0 + 2.8, H: 3.0, base: WALL_TOP + 0.05, lift: 0.5 });
       INDOOR.push([K.x0, K.z0, K.x1, K.z1, WALL_TOP]);
+      const dz = K.z0 + 21.2;
       K.rooms.forEach(function (r, i) {
-        const c = (r[0] + r[1]) / 2, dz = K.z0 - (-21.2);
+        const c = centers[i];
         K['sign' + i] = hyunpan(b, '진료실 ' + (i + 1), c, WALL_TOP - 0.26, K.zr + 0.12, '+z');
         // 책상 (대표 진료실과 같은 모양)
         boxUp(b, c - 0.8, c + 0.8, -19.3 + dz, -18.6 + dz, FLOOR + 0.72, FLOOR + 0.78, C.woodDark);
@@ -1214,11 +1118,42 @@
         box(b, c - 0.45, FLOOR + 0.8, -19.05 + dz, 0.32, 0.02, 0.24, C.white);
         chair(c, FLOOR, -19.7 + dz, 0);
         chair(c, FLOOR, -18.1 + dz, Math.PI);
+        // 진료 침상 (오른쪽 벽 쪽, 베개는 북쪽)
+        bed(r[1] - 0.75, K.z0 + 0.3, K.z0 + 2.3, FLOOR);
         bookshelf('z', r[0] + 0.12, K.z0 + 0.4, K.z0 + 2.6, FLOOR, 1);
-        pot(b, r[1] - 0.45, FLOOR, K.zr - 0.45, 0.9);
+        pot(b, r[0] + 0.45, FLOOR, K.zr - 0.45, 0.9);
         lamp(c, WALL_TOP - 0.3, -18.0 + dz);
-        lamp(c + 1.7, WALL_TOP - 0.25, (K.zr + K.z1) / 2, 0.8);
       });
+      // 공용 치료실: 뒷줄 침상 4개 + 온열기, 앞줄 침상 2개
+      const W = K.ward, wc = centers[3];
+      K.wardSign = hyunpan(b, '공용 치료실', wc, WALL_TOP - 0.26, K.zr + 0.12, '+z', 1.5);
+      K.wardBeds = [5.9, 7.9, 9.9, 11.9];
+      K.wardBeds.forEach(function (x, i) {
+        bed(x, K.z0 + 0.3, K.z0 + 2.3, FLOOR);
+        heater(x, K.z0 + 1.05, i < 2 ? -1 : 1);
+        curtain(x + (i < 2 ? 0.98 : -0.98), K.z0 + 0.3, K.z0 + 2.4, FLOOR);
+      });
+      K.wardFront = [5.9, 11.9];
+      K.wardFront.forEach(function (x) { bed(x, K.zr - 2.7, K.zr - 0.7, FLOOR); });
+      cabinet('z', W[1] - 0.25, K.zr - 3.6, K.zr - 1.2, FLOOR, 1.5, -1);
+      [6.9, 10.9].forEach(function (x) { lamp(x, WALL_TOP - 0.3, (K.z0 + K.zr) / 2); });
+      [-10, -2, 6, 11].forEach(function (x) { lamp(x, WALL_TOP - 0.25, (K.zr + K.z1) / 2, 0.8); });
+
+      // 회랑: 대청 뒤 문에서 진료동 마루까지 지붕 덮인 마루길
+      const G = GALLERY;
+      boxUp(b, G.x0 - 0.2, G.x1 + 0.2, G.z0, G.z1, 0, 0.5, C.stone, 0.03);
+      boxUp(b, G.x0, G.x1, G.z0, G.z1, 0.5, FLOOR, C.maru);
+      planks(G.x0, G.x1, G.z0, G.z1, FLOOR, false);
+      addFloor(G.x0 - 0.2, G.x1 + 0.2, G.z0, G.z1, 0.5);
+      addFloor(G.x0, G.x1, G.z0, G.z1, FLOOR);
+      [-23.0, -25.8, -28.4, -31.0].forEach(function (z) { post(G.x0 + 0.12, z, 0.5, G.top); post(G.x1 - 0.12, z, 0.5, G.top); });
+      // 마당 길이 회랑을 건너는 곳 (양쪽 댓돌)
+      stepUp(G.x0 - 0.9, G.x0 - 0.2, -25.0, -23.8, 0.3);
+      stepUp(G.x1 + 0.2, G.x1 + 0.9, -25.0, -23.8, 0.3);
+      const gr = ROOF('gallery', G.x0 - 1, G.x1 + 1, G.z0, G.z1);
+      [G.x0 + 0.12, G.x1 - 0.12].forEach(function (x) { boxUp(gr, x - 0.1, x + 0.1, G.z0, G.z1, G.top - 0.2, G.top, C.wood); });
+      addRoof(gr, { axis: 'z', cx: (G.x0 + G.x1) / 2, cz: (G.z0 + G.z1) / 2, W: G.z1 - G.z0, D: G.x1 - G.x0 + 1.4, H: 1.1, base: G.top, lift: 0.25 });
+      [-24.4, -29.7].forEach(function (z) { lamp((G.x0 + G.x1) / 2, G.top - 0.3, z, 0.7); });
     })();
 
     /* ==== 마당 ==== */
@@ -1413,6 +1348,7 @@
       if (this.sit > 0.5) a = -0.6;
       if (this.work > 0) a = lerp(a, -1.1 + Math.sin(time * 5 + s) * 0.18 * (s > 0 ? 1 : 0.3), this.work);
       if (this.air) a = lerp(a, -2.5, this.air);
+      if (s < 0 && this.punch > 0) a = lerp(a, -1.55, Math.sin(Math.min(1, this.punch) * Math.PI));
       if (this.lie) a = 0;
       const arm = M.chain(shoulder, M.T(s * 0.26, 0, 0), M.RX(a), M.RZ(s * 0.12));
       out.push([GEO.cyl, M.chain(arm, M.T(0, -0.2, 0), M.S(0.12, 0.4, 0.12)), L.sleeve || L.top]);
@@ -2035,7 +1971,8 @@
   lying(LOOKS.patientA, 7.6, -19.1);
   lying(LOOKS.patientB, 9.3, -19.1);
   lying(LOOKS.patientA, 11.3, -19.1);
-  const blankets = [[7.6, -20.2], [9.3, -20.2], [11.3, -20.2]];
+  lying(LOOKS.patientB, 9.9, CLINIC.z0 + 2.2);
+  const blankets = [[7.6, -20.2], [9.3, -20.2], [11.3, -20.2], [9.9, CLINIC.z0 + 1.1]];
   HEATERS.forEach(function (h) { if (Math.abs(h.z + 20.25) < 0.1 && [7.6, 9.3, 11.3].some(function (x) { return Math.abs(h.x - x) < 0.2; })) h.on = true; });
   // 대기 의자 손님, 다실 손님, 강의실 청중
   seated(LOOKS.visitor, 3.75, -16.5, 0, FLOOR + 0.47);
@@ -2091,12 +2028,19 @@
     { kind: 'lie', x: -11.0, z: 12.85, yaw: Math.PI, top: ANNEX_FLOOR + 0.06, a: [-11.0, 12.35] },
     { kind: 'lie', x: -6.0, z: -11.8, yaw: -Math.PI / 2, top: FLOOR, a: [-6.2, -11.0] },          // 마루 복도
     { kind: 'lie', x: 6.15, z: 0.28, yaw: -Math.PI / 2, top: 0.47, a: [5.6, 0.3] },                // 평상
-    { kind: 'lie', x: -5.0, z: -37.5, yaw: -Math.PI / 2, top: PAV.up, a: [-5.0, -36.8] },          // 누각 2층 마루
   ];
   CLINIC.rooms.forEach(function (r, i) {
     const c = (r[0] + r[1]) / 2, dz = CLINIC.z0 + 21.2;
     SPOTS.push({ kind: 'sit', x: c, z: -19.75 + dz, yaw: 0, top: FLOOR + 0.48, a: [c + 1.05, -19.75 + dz], clinic: i }); // 한의사 자리
     SPOTS.push({ kind: 'sit', x: c, z: -18.05 + dz, yaw: Math.PI, top: FLOOR + 0.48, a: [c, -17.4 + dz] });               // 손님 자리
+    SPOTS.push({ kind: 'lie', x: r[1] - 0.75, z: CLINIC.z0 + 2.2, yaw: 0, top: FLOOR + 0.68, a: [r[1] - 0.75, CLINIC.z0 + 2.85] }); // 진료 침상
+  });
+  CLINIC.wardBeds.forEach(function (x) {
+    if (x === 9.9) return; // 환자가 누워 있어요
+    SPOTS.push({ kind: 'lie', x, z: CLINIC.z0 + 2.2, yaw: 0, top: FLOOR + 0.68, a: [x, CLINIC.z0 + 2.85] });
+  });
+  CLINIC.wardFront.forEach(function (x) {
+    SPOTS.push({ kind: 'lie', x, z: CLINIC.zr - 0.8, yaw: 0, top: FLOOR + 0.68, a: [x + (x < 8 ? 0.8 : -0.8), CLINIC.zr - 1.0] });
   });
   SPOTS.forEach(function (sp) {
     sp.base = heightAt(sp.a[0], sp.a[1]);
@@ -2336,6 +2280,7 @@
     if (!p) return;
     if (tap && tap.id === e.pointerId) tap.far = Math.max(tap.far, Math.hypot(e.clientX - tap.x, e.clientY - tap.y));
     if (pointers.size === 1) {
+      if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) > 0) camTouched = performance.now();
       cam.yaw -= (e.clientX - p.x) * 0.007;
       cam.pitch = clamp(cam.pitch + (e.clientY - p.y) * 0.005, -0.45, 1.35);
     }
@@ -2365,6 +2310,7 @@
     return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
   }
   canvas.addEventListener('wheel', function (e) {
+    camTouched = performance.now();
     e.preventDefault();
     cam.dist = clamp(cam.dist * (1 + e.deltaY * 0.0012), 2.5, 22);
   }, { passive: false });
@@ -2379,6 +2325,8 @@
   };
   const JUMP_CODES = { AltLeft: 1, AltRight: 1, Space: 1, KeyJ: 1 };
   let wantJump = false, runToggle = false;
+  const DASH_KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
+  let lastDashKey = '', lastDashT = 0, wantDash = false;
   function keyName(e) {
     if (CODE[e.code]) return CODE[e.code];
     const k = (e.key || '').toLowerCase();
@@ -2388,6 +2336,11 @@
     const jump = JUMP_CODES[e.code] || e.key === 'Alt';
     if (jump || e.code === 'Space') e.preventDefault(); // 브라우저 메뉴 · 화면 내림 · 단추 누름을 막아요
     if (jump && !e.repeat) wantJump = true;
+    if (DASH_KEYS[e.code] && !e.repeat) {
+      const now = performance.now();
+      if (e.code === lastDashKey && now - lastDashT < 280) { wantDash = true; lastDashKey = ''; }
+      else { lastDashKey = e.code; lastDashT = now; }
+    }
     if (e.code === 'KeyZ' && !e.repeat) useNearest();
     if (e.code === 'KeyR' && !e.repeat) {
       runToggle = !runToggle;
@@ -2505,7 +2458,7 @@
     hideHint();
     if (!useTarget) {
       if (player.spot) { standUp(); note('일어났어요'); }
-      else note('바라보는 쪽에 쓸 수 있는 것이 없어요');
+      else if (!(player.punch > 0)) { player.punch = 0.0001; player.punchHit = false; }
       return;
     }
     const t = useTarget;
@@ -2543,6 +2496,35 @@
     return c;
   }
   const JUMP_V = 5.4, GRAVITY = 15, RUN = 1.9;
+  player.punch = 0;     // 휘두르기 0~1
+  player.dash = 0;      // 대시 남은 시간
+  player.kb = 0;        // 넉백 속도
+  player.kbX = 0; player.kbZ = 0;
+  player.kbJump = false; // 넉백 중 공중에서 한 번 뛸 수 있어요
+  player.airDash = true; // 공중 대시 한 번 (땅에 닿거나 벽을 때리면 다시 생겨요)
+  // 몸을 돌리지 않고 미끄러지듯 움직여요 (넉백)
+  function keepInWorld() {
+    player.x = clamp(player.x, FENCE.x0 - 10, FENCE.x1 + 10);
+    player.z = clamp(player.z, FENCE.z0 - 10, FENCE.z1 + 10);
+  }
+  function slidePlayer(mx, mz, d) {
+    const nx = player.x + mx * d, nz = player.z + mz * d;
+    if (canGo(nx, player.z)) player.x = nx;
+    if (canGo(player.x, nz)) player.z = nz;
+  }
+  // 주먹 앞에 단단한 것이 있는지
+  function punchHits() {
+    const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw), hy = player.y + 1.0;
+    for (const t of [0.45, 0.6, 0.75]) {
+      const x = player.x + fx * t, z = player.z + fz * t;
+      if (blockedAt(x, z, 0.05, player.y)) return true;
+      for (let i = 0; i < camWalls.length; i++) {
+        const w = camWalls[i];
+        if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && hy > w.y0 && hy < w.y1) return true;
+      }
+    }
+    return false;
+  }
   function sitDown(sp) {
     if (sp.clinic != null) takeClinic(sp.clinic);
     player.spot = sp;
@@ -2608,7 +2590,8 @@
     checkClinic();
     if (wantJump) {
       wantJump = false;
-      if (!player.inAir) {
+      if (!player.inAir || player.kbJump) {
+        player.kbJump = false;
         if (player.spot) standUp();
         player.vy = JUMP_V;
         player.inAir = true;
@@ -2616,6 +2599,32 @@
         Sound.hop();
       }
     }
+    if (player.punch > 0) {
+      player.punch += dt / 0.32;
+      if (!player.punchHit && player.punch > 0.45) {
+        player.punchHit = true;
+        if (punchHits()) {
+          const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+          player.kbX = -fx; player.kbZ = -fz; player.kb = player.inAir ? 3.5 : 5.0;
+          player.vy = Math.max(player.vy, 3.0); player.inAir = true; player.kbJump = true; player.airDash = true;
+          Sound.click(false);
+        }
+      }
+      if (player.punch >= 1) player.punch = 0;
+    }
+    if (player.kb > 0.05) {
+      slidePlayer(player.kbX, player.kbZ, player.kb * dt);
+      player.kb *= Math.exp(-dt * 4);
+    } else { player.kb = 0; if (!player.inAir) player.kbJump = false; }
+    if (wantDash) {
+      wantDash = false;
+      if (!player.spot && (!player.inAir || player.airDash)) {
+        if (player.inAir) { player.airDash = false; player.vy = Math.max(player.vy, 0.6); }
+        player.dash = 0.22; Sound.hop();
+      }
+    }
+    if (player.dash > 0) player.dash -= dt;
+    keepInWorld();
     let ix = joy.x, iy = joy.y;
     if (keys.w || keys.arrowup) iy -= 1;
     if (keys.s || keys.arrowdown) iy += 1;
@@ -2631,8 +2640,10 @@
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      stepPlayer(mx / l, mz / l, 2.6 * amt * (isRunning() ? RUN : 1), dt);
+      stepPlayer(mx / l, mz / l, player.dash > 0 ? 9.5 : 2.6 * amt * (isRunning() ? RUN : 1), dt);
       player.walk = lerp(player.walk, amt, k);
+    } else if (player.dash > 0 && !player.spot) {
+      slidePlayer(Math.sin(player.yaw), Math.cos(player.yaw), 9.5 * dt);
     } else if (player.spot) {
       // 자리에 앉거나 누워 있어요
       const sp = player.spot, ks = 1 - Math.exp(-dt * 7);
@@ -2679,10 +2690,11 @@
     if (!player.inAir && player.y - ground > 0.45) { player.inAir = true; player.vy = 0; } // 높은 데서 걸어 나가면 떨어져요
     if (player.inAir) {
       player.vy -= GRAVITY * dt;
+      if (player.dash > 0) player.vy = Math.max(player.vy, 0);
       player.y += player.vy * dt;
       if (player.vy > 0 && player.y + 1.75 > ceilingAt(player.x, player.z, player.y)) player.vy = 0;
       if (player.y <= ground && player.vy <= 0) {
-        player.y = ground; player.vy = 0; player.inAir = false;
+        player.y = ground; player.vy = 0; player.inAir = false; player.airDash = true;
       }
     } else {
       player.y = lerp(player.y, ground, 1 - Math.exp(-dt * 16));
@@ -2704,7 +2716,7 @@
       if (player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1 && player.y > 0.45) inside = true;
     });
     indoor = lerp(indoor, inside ? 1 : 0, 1 - Math.exp(-dt * 3));
-    const ROOF_BASE = { north: WALL_TOP, west: WALL_TOP, east: WALL_TOP, annex: ANNEX_TOP, hall: HALL.top, pavilion: PAV.top };
+    const ROOF_BASE = { north: WALL_TOP, west: WALL_TOP, east: WALL_TOP, annex: ANNEX_TOP, hall: HALL.top, clinic: WALL_TOP, gallery: GALLERY.top };
     ROOFS.forEach(function (r) {
       const inside = player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1 && player.y > 0.25;
       const above = view.eye[1] > (ROOF_BASE[r.name] || WALL_TOP) - 0.2;
@@ -2741,6 +2753,49 @@
   window.addEventListener('resize', resize);
 
   let camReach = 9;
+  // 카메라 자동 돌리기: 캐릭터가 벽 · 기둥에 가려진 채 잠시 지나면 보이는 쪽으로 돌려요
+  let camTouched = 0, occT = 0, autoYaw = null, lastCamT = 0;
+  function camReachAt(yaw, pitch, want) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = Math.sin(yaw) * cp, dz = Math.cos(yaw) * cp;
+    for (let t = 0.6; t < want; t += 0.1) {
+      if (camHit(cam.tx + dx * t, cam.ty + sp * t, cam.tz + dz * t)) return Math.max(0.5, t - 0.3);
+    }
+    return want;
+  }
+  function rayBlocked(yaw, pitch, dist) {
+    const cp = Math.cos(pitch), sp = Math.sin(pitch), dx = Math.sin(yaw) * cp, dz = Math.cos(yaw) * cp;
+    for (let t = 0.9; t < dist; t += 0.15) {
+      const x = cam.tx + dx * t, y = cam.ty + sp * t, z = cam.tz + dz * t;
+      if (y > player.y + 3.4) break;
+      for (let i = 0; i < blocks.length; i++) {
+        const k = blocks[i];
+        if (x > k.x0 && x < k.x1 && z > k.z0 && z < k.z1 && y > k.y0 && y < k.y1) return true;
+      }
+    }
+    return false;
+  }
+  function camAuto(want) {
+    const now = performance.now(), dt = Math.min(0.1, (now - (lastCamT || now)) / 1000);
+    lastCamT = now;
+    if (now - camTouched < 1500) { occT = 0; autoYaw = null; return; }
+    if (autoYaw != null) {
+      cam.yaw = angleLerp(cam.yaw, autoYaw, 1 - Math.exp(-dt * 3));
+      if (Math.abs(Math.atan2(Math.sin(autoYaw - cam.yaw), Math.cos(autoYaw - cam.yaw))) < 0.03) autoYaw = null;
+      return;
+    }
+    const hidden = camReach < want * 0.55 || rayBlocked(cam.yaw, cam.pitch, camReach);
+    occT = hidden ? occT + dt : Math.max(0, occT - dt * 2);
+    if (occT < 1.0) return;
+    occT = 0;
+    // 가까운 쪽부터 좌우로 돌려 보며 트인 방향을 찾아요
+    for (let k = 1; k <= 12; k++) {
+      for (const sgn of [1, -1]) {
+        const y = cam.yaw + sgn * k * 0.26;
+        const r = camReachAt(y, cam.pitch, want);
+        if (r >= want * 0.8 && !rayBlocked(y, cam.pitch, r)) { autoYaw = y; return; }
+      }
+    }
+  }
   function camHit(x, y, z) {
     if (y < heightAt(x, z, y + 0.25) + 0.2) return true;
     for (let i = 0; i < camWalls.length; i++) {
@@ -2853,8 +2908,9 @@
     boundMesh = null;
 
     // 각도는 마음대로 돌리고, 벽 · 바닥 · 대문 지붕에 닿으면 카메라를 앞으로 당겨요
-    const pitch = cam.pitch;
     const want = lerp(cam.dist, Math.min(cam.dist, 6.5), indoor);
+    camAuto(want);
+    const pitch = cam.pitch;
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const dir = [Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp];
     let reach = want;
