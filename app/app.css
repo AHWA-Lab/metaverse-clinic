@@ -99,6 +99,64 @@ body {
   background: color-mix(in srgb, var(--rk-paper) 80%, transparent);
 }
 
+.tag.is-use {
+  border-style: solid;
+  border-color: var(--rk-accent);
+  background: var(--rk-accent);
+  color: var(--rk-paper);
+  font-weight: 600;
+  white-space: pre;
+}
+
+.tag.is-me {
+  background: var(--rk-ink);
+  color: var(--rk-paper);
+  border-color: var(--rk-ink);
+}
+
+.bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  border: 1.5px solid var(--rk-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.zzz {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  color: var(--rk-accent);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.zzz span {
+  display: inline-block;
+  animation: zzz-float 2.4s ease-in-out infinite;
+  text-shadow: 0 0 3px var(--rk-paper);
+}
+
+.zzz span:nth-child(1) { font-size: 14px; animation-delay: 0s; }
+.zzz span:nth-child(2) { font-size: 18px; animation-delay: 0.4s; margin-left: 2px; }
+.zzz span:nth-child(3) { font-size: 24px; animation-delay: 0.8s; margin-left: 2px; }
+
+@keyframes zzz-float {
+  0% { transform: translateY(6px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+
 /* 걷기 손잡이 */
 .joy {
   position: absolute;
