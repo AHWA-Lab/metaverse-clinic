@@ -1333,8 +1333,8 @@
     const breath = 1 + Math.sin(time * 1.6) * 0.015;
 
     [-1, 1].forEach(function (s) {
-      const thighA = -this.sit * Math.PI / 2 + s * sw;
-      const kneeA = this.sit * Math.PI / 2 + Math.max(0, -s * Math.sin(this.phase)) * 0.6 * this.walk;
+      const thighA = -this.sit * Math.PI / 2 + s * sw - (this.air || 0) * (0.55 + s * 0.15);
+      const kneeA = this.sit * Math.PI / 2 + Math.max(0, -s * Math.sin(this.phase)) * 0.6 * this.walk + (this.air || 0) * 0.9;
       const thigh = M.chain(hip, M.T(s * 0.1, 0, 0), M.RX(thighA));
       out.push([GEO.cyl, M.chain(thigh, M.T(0, -0.15, 0), M.S(0.17, 0.32, 0.17)), L.pants]);
       const knee = M.chain(thigh, M.T(0, -0.3, 0), M.RX(kneeA));
@@ -1355,6 +1355,7 @@
       let a = -s * sw * 0.8;
       if (this.sit > 0.5) a = -0.6;
       if (this.work > 0) a = lerp(a, -1.1 + Math.sin(time * 5 + s) * 0.18 * (s > 0 ? 1 : 0.3), this.work);
+      if (this.air) a = lerp(a, -2.5, this.air);
       if (this.lie) a = 0;
       const arm = M.chain(shoulder, M.T(s * 0.26, 0, 0), M.RX(a), M.RZ(s * 0.12));
       out.push([GEO.cyl, M.chain(arm, M.T(0, -0.2, 0), M.S(0.12, 0.4, 0.12)), L.sleeve || L.top]);
@@ -2181,8 +2182,21 @@
 
   // 키보드 (컴퓨터에서 볼 때)
   const keys = {};
-  window.addEventListener('keydown', function (e) { keys[e.key.toLowerCase()] = true; });
-  window.addEventListener('keyup', function (e) { keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('keydown', function (e) {
+    const k = e.key.toLowerCase();
+    if (k === 'alt') {
+      e.preventDefault(); // 브라우저 메뉴가 열리지 않게
+      if (!e.repeat) wantJump = true;
+    }
+    keys[k] = true;
+  });
+  window.addEventListener('keyup', function (e) {
+    const k = e.key.toLowerCase();
+    if (k === 'alt') e.preventDefault();
+    keys[k] = false;
+  });
+  window.addEventListener('blur', function () { Object.keys(keys).forEach(function (k) { keys[k] = false; }); });
+  let wantJump = false;
 
   /* ---- 눌러서 가기 ---- */
   const view = { eye: [0, 0, 0], target: [0, 0, 0], fov: 1, vp: null };
@@ -2274,6 +2288,18 @@
 
   /* ---- 앉기 · 눕기 ---- */
   player.spot = null;
+  player.vy = 0;
+  player.inAir = false;
+  player.air = 0; // 공중 자세 정도 0~1
+  // 머리 위 가장 낮은 바닥(2층 마루 등)의 아래쪽 높이
+  function ceilingAt(x, z, y) {
+    let c = Infinity;
+    for (const f of floors) {
+      if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && f.h > y + 0.5 && f.h - 0.25 < c) c = f.h - 0.25;
+    }
+    return c;
+  }
+  const JUMP_V = 5.4, GRAVITY = 15, RUN = 1.9;
   function sitDown(sp) {
     player.spot = sp;
     note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
@@ -2332,6 +2358,16 @@
   }
 
   function updatePlayer(dt) {
+    if (wantJump) {
+      wantJump = false;
+      if (!player.inAir) {
+        if (player.spot) standUp();
+        player.vy = JUMP_V;
+        player.inAir = true;
+        hideHint();
+        Sound.hop();
+      }
+    }
     let ix = joy.x, iy = joy.y;
     if (keys.w || keys.arrowup) iy -= 1;
     if (keys.s || keys.arrowdown) iy += 1;
@@ -2347,11 +2383,12 @@
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      stepPlayer(mx / l, mz / l, 2.6 * amt, dt);
+      stepPlayer(mx / l, mz / l, 2.6 * amt * (keys.shift ? RUN : 1), dt);
       player.walk = lerp(player.walk, amt, k);
     } else if (player.spot) {
       // 자리에 앉거나 누워 있어요
       const sp = player.spot, ks = 1 - Math.exp(-dt * 7);
+      player.air = 0; player.inAir = false; player.vy = 0;
       player.x = lerp(player.x, sp.x, ks);
       player.z = lerp(player.z, sp.z, ks);
       player.yaw = angleLerp(player.yaw, sp.yaw, ks);
@@ -2378,7 +2415,7 @@
           if (sp) sitDown(sp);
         }
       } else {
-        stepPlayer(dx / d, dz / d, Math.min(2.4, d * 4 + 0.6), dt);
+        stepPlayer(dx / d, dz / d, Math.min(2.4 * (keys.shift ? RUN : 1), d * 4 + 0.6), dt);
         player.walk = lerp(player.walk, 1, k);
         // 오래 못 다가가면 멈춰요
         if (d < bestD - 0.02) { bestD = d; stuck = 0; } else if ((stuck += dt) > 1.2) cancelRoute();
@@ -2387,7 +2424,19 @@
       player.walk = lerp(player.walk, 0, k);
     }
     player.sit = lerp(player.sit, 0, k);
-    player.y = lerp(player.y, standAt(player.x, player.z, player.y), 1 - Math.exp(-dt * 16));
+    const ground = standAt(player.x, player.z, player.y);
+    if (!player.inAir && player.y - ground > 0.45) { player.inAir = true; player.vy = 0; } // 높은 데서 걸어 나가면 떨어져요
+    if (player.inAir) {
+      player.vy -= GRAVITY * dt;
+      player.y += player.vy * dt;
+      if (player.vy > 0 && player.y + 1.75 > ceilingAt(player.x, player.z, player.y)) player.vy = 0;
+      if (player.y <= ground && player.vy <= 0) {
+        player.y = ground; player.vy = 0; player.inAir = false;
+      }
+    } else {
+      player.y = lerp(player.y, ground, 1 - Math.exp(-dt * 16));
+    }
+    player.air = lerp(player.air, player.inAir ? 1 : 0, 1 - Math.exp(-dt * 14));
   }
 
   function updateCamera(dt) {
@@ -2731,6 +2780,10 @@
     let humGain = null;
     return {
       get on() { return on; },
+      hop() {
+        if (!on || !ctx) return;
+        tone(ctx.currentTime, 420, 0.04, 0.12, 'sine', 840, 0.1);
+      },
       click(up) {
         if (!on || !ctx) return;
         const t = ctx.currentTime;
