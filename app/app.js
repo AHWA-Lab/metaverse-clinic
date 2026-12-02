@@ -997,7 +997,7 @@
     addBlock(34.55, 35.45, -17.25, -16.65);
     boxUp(b, 30.0, 40.0, H.z0 + 0.12, H.z0 + 0.2, 2.3, 7.4, C.dark);
     boxUp(b, 30.15, 39.85, H.z0 + 0.2, H.z0 + 0.24, 2.45, 7.25, C.screen);
-    tags.push({ text: '강의실', pos: [35, 8.0, -12], kind: 'room' });
+    tags.push({ text: '강의실 · 오늘의 밈 강의', pos: [35, 8.0, -12], kind: 'room' });
     // 계단식 객석 (남쪽으로 갈수록 높아요)
     for (let i = 0; i < H.rows; i++) {
       const z0 = H.row0 + i * H.rowD, z1 = z0 + H.rowD, y = H.low + (i + 1) * H.rowH;
@@ -1691,6 +1691,143 @@
     r.batch = null;
   });
   const UNIT = { cube: uploadGeo(GEO.cube), ball: uploadGeo(GEO.ball), cyl: uploadGeo(GEO.cyl) };
+
+  /* ---- 강의실 스크린: 오늘의 밈 강의 ---- */
+  // [밈, 사용법, 예시]  날짜(한국 시간)마다 하나씩 돌아가요
+  const MEMES = [
+    ['야르~', '기분이 좋을 때', '와 고기 노릇노릇 구운 거 한입하면 야르~'],
+    ['킹받네', '은근히 약 오를 때 (킹 + 열받다)', '알람 끄고 5분 더 잤는데 지각, 킹받네'],
+    ['갓생', '부지런하고 알차게 사는 하루', '6시 기상에 운동까지, 오늘 갓생 산다'],
+    ['중꺾마', '중요한 건 꺾이지 않는 마음', '시험은 망했어도 중꺾마'],
+    ['알잘딱깔센', '알아서 잘 딱 깔끔하고 센스 있게', '회식 장소는 알잘딱깔센으로 부탁해요'],
+    ['어쩔티비', '장난스럽게 받아칠 때 (어쩌라고 TV나 봐)', '숙제 했냐고? 어쩔티비'],
+    ['국룰', '모두가 아는 국민 규칙', '라면엔 김치가 국룰'],
+    ['사바사', '사람 바이 사람, 사람마다 달라요', '민트초코 호불호는 사바사'],
+    ['내또출', '내일 또 출근', '주말이 벌써 끝났네, 내또출'],
+    ['꾸안꾸', '꾸민 듯 안 꾸민 듯 자연스럽게', '오늘 옷은 꾸안꾸 느낌으로'],
+    ['머선129', '무슨 일이고, 깜짝 놀랄 때', '택배가 열 개나 왔다고? 머선129'],
+    ['오히려 좋아', '안 좋은 일도 좋게 받아들일 때', '비 와서 약속 취소? 오히려 좋아'],
+    ['많관부', '많은 관심 부탁드립니다', '새로 연 쉼방, 많관부'],
+    ['점메추', '점심 메뉴 추천해 줘', '오늘 점메추 받아요'],
+    ['가보자고', '해 보자, 시작하자', '오늘 대청소 가보자고'],
+    ['폼 미쳤다', '상태나 솜씨가 최고일 때', '오늘 머리 세팅 폼 미쳤다'],
+    ['럭키비키', '무슨 일이든 행운으로 여길 때', '빵이 딱 하나 남았네? 내 거라서 럭키비키'],
+    ['추구미', '내가 닮고 싶은 분위기', '이 한옥 마루가 내 추구미'],
+    ['얼죽아', '얼어 죽어도 아이스 아메리카노', '한겨울에도 얼죽아'],
+    ['스불재', '스스로 불러온 재앙', '밤새 게임하고 아침에 지각, 스불재'],
+    ['자만추', '자연스러운 만남 추구', '소개팅보다 자만추파예요'],
+    ['웃프다', '웃기면서 슬플 때', '월급이 통장을 스쳐 갔다, 웃프다'],
+    ['할많하않', '할 말은 많지만 하지 않겠다', '오늘 회의는... 할많하않'],
+    ['오운완', '오늘 운동 완료', '스쿼트 100개 끝, 오운완'],
+    ['킹정', '완전 인정 (킹 + 인정)', '마루에 누우면 최고다? 킹정'],
+    ['그 잡채', '그 자체를 재미있게 부를 때', '이 국밥은 행복 그 잡채'],
+    ['갑분싸', '갑자기 분위기가 싸해질 때', '아재 개그 한 방에 갑분싸'],
+    ['완내스', '완전 내 스타일', '이 찻잔 완내스'],
+    ['인생샷', '인생 최고의 사진', '연지루 앞에서 인생샷 건졌어요'],
+    ['~각', '그렇게 될 분위기', '일이 일찍 끝났다, 오늘 칼퇴각'],
+    ['별다줄', '별걸 다 줄인다', '별다줄도 줄임말이라니 별다줄'],
+  ];
+  function kstDay() { return Math.floor((Date.now() + 9 * 3600 * 1000) / 86400000); }
+  const MEME_START = Date.UTC(2026, 11, 2) / 86400000; // 2026년 12월 2일이 첫 밈(야르~)
+  function memeOfDay(day) { const i = day - MEME_START; return MEMES[((i % MEMES.length) + MEMES.length) % MEMES.length]; }
+
+  const SLIDE = document.createElement('canvas');
+  SLIDE.width = 1024; SLIDE.height = 512;
+  function wrapLines(ctx, text, maxW) {
+    const out = [];
+    let line = '';
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxW && line) { out.push(line); line = ch.trim() ? ch : ''; }
+      else line += ch;
+    }
+    if (line) out.push(line);
+    return out;
+  }
+  function drawSlide(day) {
+    const m = memeOfDay(day), ctx = SLIDE.getContext('2d'), W = SLIDE.width, H = SLIDE.height;
+    const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#2e6b55'; ctx.fillRect(0, 0, W, 78);
+    ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+    ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'left';
+    ctx.fillText('오늘의 밈 강의', 40, 40);
+    const d = new Date((day * 86400000));
+    ctx.font = '30px ' + FONT; ctx.textAlign = 'right';
+    ctx.fillText((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일', W - 40, 40);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#2a2723';
+    let size = 112;
+    ctx.font = 'bold ' + size + 'px ' + FONT;
+    while (ctx.measureText('\u201c' + m[0] + '\u201d').width > W - 80 && size > 60) { size -= 6; ctx.font = 'bold ' + size + 'px ' + FONT; }
+    ctx.fillText('\u201c' + m[0] + '\u201d', 40, 170);
+    ctx.fillStyle = '#c0583d'; ctx.fillRect(40, 244, 120, 6);
+    ctx.fillStyle = '#2a2723';
+    ctx.font = 'bold 40px ' + FONT;
+    ctx.fillText('사용법', 40, 300);
+    ctx.font = '40px ' + FONT;
+    ctx.fillText(': ' + m[1], 170, 300);
+    ctx.font = '36px ' + FONT;
+    ctx.fillStyle = '#4a4540';
+    const lines = wrapLines(ctx, '예시) \u201c' + m[2] + '\u201d', W - 80);
+    lines.slice(0, 2).forEach(function (t, i) { ctx.fillText(t, 40, 370 + i * 50); });
+    ctx.font = '22px ' + FONT; ctx.fillStyle = '#8a837a'; ctx.textAlign = 'right';
+    ctx.fillText('매일 자정에 새 밈으로 바뀌어요', W - 40, H - 28);
+  }
+  const slideTex = gl.createTexture();
+  let slideDay = -1;
+  function refreshSlide() {
+    const day = kstDay();
+    if (day === slideDay) return;
+    slideDay = day;
+    drawSlide(day);
+    gl.bindTexture(gl.TEXTURE_2D, slideTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, SLIDE);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  refreshSlide();
+  setInterval(refreshSlide, 60000);
+  const PT = (function () {
+    const vs = ['attribute vec3 aPos;', 'attribute vec2 aUV;', 'uniform mat4 uVP;', 'varying vec2 vUV;',
+      'void main() { vUV = aUV; gl_Position = uVP * vec4(aPos, 1.0); }'].join('\n');
+    const fs = ['precision mediump float;', 'uniform sampler2D uTex;', 'varying vec2 vUV;',
+      'void main() { gl_FragColor = vec4(texture2D(uTex, vUV).rgb * 1.05, 1.0); }'].join('\n');
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.bindAttribLocation(p, 0, 'aPos');
+    gl.bindAttribLocation(p, 1, 'aUV');
+    gl.linkProgram(p);
+    const z = HALL.z0 + 0.26, x0 = 30.15, x1 = 39.85, y0 = 2.45, y1 = 7.25;
+    const pos = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pos);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z]), gl.STATIC_DRAW);
+    const uv = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, uv);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+    return { p, pos, uv, uVP: gl.getUniformLocation(p, 'uVP'), uTex: gl.getUniformLocation(p, 'uTex') };
+  })();
+  function drawSlideQuad(vp) {
+    gl.useProgram(PT.p);
+    gl.disableVertexAttribArray(2);
+    gl.bindBuffer(gl.ARRAY_BUFFER, PT.pos);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, PT.uv);
+    gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(PT.uVP, false, vp);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, slideTex);
+    gl.uniform1i(PT.uTex, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.useProgram(PM.p);
+    gl.enableVertexAttribArray(2);
+    boundMesh = null;
+  }
   const unitOf = (geo) => (geo === GEO.cube ? UNIT.cube : geo === GEO.ball ? UNIT.ball : UNIT.cyl);
 
   // 사람들
@@ -1941,6 +2078,7 @@
   }
   tags.forEach(function (t) { t.el = makeTag(t.text, 'room'); });
   doctor.tag = makeTag('원장', 'npc');
+  const lecturerTag = makeTag('밈 강사', 'npc');
   nurse.tag = makeTag('간호조무사', 'npc');
   SPOTS.forEach(function (sp) { sp.el = makeTag(sp.kind === 'sit' ? '앉기' : '눕기', 'spot'); });
   HEATERS.forEach(function (h) { h.el = makeTag(h.on ? '온열기 끄기' : '온열기 켜기', 'spot'); h.tagPos = [h.x, h.y + 0.45, h.z]; });
@@ -2452,6 +2590,7 @@
       if (r.alpha > 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, 1); });
     });
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
+    if (Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
 
     // 비치는 것
     gl.enable(gl.BLEND);
@@ -2505,6 +2644,7 @@
       const d = Math.hypot(h.x - player.x, h.z - player.z);
       placeTag(h.el, vp, h.tagPos, clamp((4.5 - d) / 1.5, 0, 1));
     });
+    placeTag(lecturerTag, vp, [35, 3.05, -17.7], clamp((16 - Math.hypot(35 - player.x, -17.7 - player.z)) / 4, 0, 1));
     [doctor, nurse].forEach(function (n) {
       const d = Math.hypot(n.x - player.x, n.z - player.z);
       const headY = n.y - n.sit * 0.24 + 1.95;
