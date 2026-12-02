@@ -264,3 +264,76 @@ body {
   min-height: 44px;
   font-weight: 600;
 }
+
+/* 요가 선생 동작 고르기, 참석자 따라하기 */
+.pose-ring,
+.follow-btn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pose-ring {
+  width: 0;
+  height: 0;
+}
+
+.pose-ring.is-on .pose-btn,
+.follow-btn.is-on {
+  pointer-events: auto;
+}
+
+.pose-btn {
+  position: absolute;
+  min-height: 44px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  transform: translate(-50%, -50%);
+}
+
+.follow-btn {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* 알림판 포스터 크게 보기 */
+.poster-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--rk-ink) 45%, transparent);
+}
+
+.poster-view[hidden] {
+  display: none;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.poster-canvas {
+  display: block;
+  width: min(420px, calc(100vw - 56px));
+  max-height: calc(100vh - 200px);
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.poster-close {
+  min-height: 44px;
+  font-weight: 600;
+}

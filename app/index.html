@@ -26,6 +26,14 @@
           <div class="joy-knob" id="joyKnob"></div>
         </div>
         <p class="hint rk-card" id="hint">손잡이나 WASD 로 걸어요. 바라보는 사물 테두리가 빛나면 Z 키나 클릭, 이름표를 눌러 써요.</p>
+        <div class="pose-ring" id="poseRing" aria-label="요가 동작"></div>
+        <button type="button" class="rk-btn follow-btn" id="followBtn">따라하기</button>
+        <div class="poster-view" id="posterView" hidden>
+          <div class="poster-card rk-card">
+            <canvas class="poster-canvas" id="posterCanvas" aria-label="알림판 포스터"></canvas>
+            <button type="button" class="rk-btn poster-close" id="posterClose">닫기</button>
+          </div>
+        </div>
         <section class="queue-panel rk-card" id="queuePanel" hidden aria-label="진료명단">
           <h2 class="queue-title">진료명단</h2>
           <ol class="queue-list" id="queueList"></ol>
