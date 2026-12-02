@@ -598,6 +598,8 @@
   const ANNEX_FLOOR = 0.55; // 별채 마루 높이
   const ANNEX_TOP = 3.55;
   const FENCE = { x0: -24, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
+  // 강의동 지붕 꼭대기 쉼터 (용마루 위)
+  const ROOFTOP = { x0: 34.2, x1: 35.8, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85, cz: -8.0 };
   const HALL = { x0: 27.2, x1: 42.8, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
   const INDOOR = []; // 실내를 밝히는 구역 [x0, z0, x1, z1, 높이]
   const HEATERS = []; // 적외선 온열기 { x, y, z, on }
@@ -1081,6 +1083,22 @@
     });
     const hallRoof = ROOF('hall', H.x0 - 0.6, H.x1 + 0.6, H.z0 - 0.6, H.z1 + 0.4);
     addRoof(hallRoof, { axis: 'z', cx: 35, cz: (H.z0 + H.z1) / 2, W: H.z1 - H.z0 + 1.8, D: H.x1 - H.x0 + 2.4, H: 4.6, base: H.top + 0.05, lift: 0.7 });
+    // 지붕 꼭대기 쉼터: 용마루 위 작은 마루와 의자 (서쪽 마당을 내려다봐요)
+    (function () {
+      const R = ROOFTOP;
+      boxUp(b, R.x0, R.x1, R.z0, R.z1, R.top - 0.32, R.top, C.woodLight);
+      [[R.x0 + 0.08, R.z0 + 0.08], [R.x1 - 0.08, R.z0 + 0.08], [R.x0 + 0.08, R.z1 - 0.08], [R.x1 - 0.08, R.z1 - 0.08]].forEach(function (q) {
+        boxUp(b, q[0] - 0.06, q[0] + 0.06, q[1] - 0.06, q[1] + 0.06, R.top - 0.9, R.top - 0.32, C.woodDark);
+      });
+      addFloor(R.x0, R.x1, R.z0, R.z1, R.top, true);
+      // 기와에서 올라서는 디딤판 (앞 · 뒤)
+      [[R.z1, R.z1 + 0.45], [R.z0 - 0.45, R.z0]].forEach(function (q) {
+        boxUp(b, R.cx - 0.4, R.cx + 0.4, q[0], q[1], R.top - 0.5, R.top - 0.19, C.woodDark);
+        addFloor(R.cx - 0.4, R.cx + 0.4, q[0], q[1], R.top - 0.19, true);
+      });
+      chair(R.cx, R.top, R.cz, -Math.PI / 2);
+      pot(b, R.x1 - 0.3, R.top, R.z0 + 0.3, 0.7);
+    })();
     INDOOR.push([ix0, H.z0, ix1, H.z1, H.top - 0.2]);
 
     // 마루 복도 양 끝으로 내려가는 댓돌 (뒤뜰로 가는 길)
@@ -2045,6 +2063,8 @@
     { kind: 'lie', x: -6.0, z: -11.8, yaw: -Math.PI / 2, top: FLOOR, a: [-6.2, -11.0] },          // 마루 복도
     { kind: 'lie', x: 6.15, z: 0.28, yaw: -Math.PI / 2, top: 0.47, a: [5.6, 0.3] },                // 평상
   ];
+  // 강의동 지붕 위 의자: 앉으면 강의동 왼쪽(서쪽 마당)을 봐요
+  SPOTS.push({ kind: 'sit', x: ROOFTOP.cx, z: ROOFTOP.cz, yaw: -Math.PI / 2, top: ROOFTOP.top + 0.48, a: [ROOFTOP.cx, ROOFTOP.z1 - 0.45] });
   CLINIC.rooms.forEach(function (r, i) {
     const c = (r[0] + r[1]) / 2, dz = CLINIC.z0 + 21.2;
     SPOTS.push({ kind: 'sit', x: c, z: -19.75 + dz, yaw: 0, top: FLOOR + 0.48, a: [c + 1.05, -19.75 + dz], clinic: i }); // 한의사 자리
