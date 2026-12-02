@@ -598,6 +598,14 @@
   const ANNEX_FLOOR = 0.55; // 별채 마루 높이
   const ANNEX_TOP = 3.55;
   const FENCE = { x0: -24, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
+  // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
+  const BOARD = { x: 4.3, z: 16.4, w: 2.8, y0: 0.95, y1: 2.35 };
+  // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
+  const POSTERS = [
+    { kind: 'lecture', title: '오늘의 밈 강의', color: '#2e6b55', lines: ['강의실에서 매일 새 밈', '오늘의 밈'] },
+    { kind: 'herb', title: '한약재 이야기', color: '#9a5b2e', lines: ['감초', '단맛이 나는 뿌리예요', '약재실에서 볼 수 있어요'] },
+    { kind: 'event', title: '이번 달 행사', color: '#5d5aa0', lines: ['준비 중이에요', '곧 여기에 알려 드릴게요'] },
+  ];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
   const ROOFTOP = { x0: 34.2, x1: 35.8, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85, cz: -8.0 };
   const HALL = { x0: 27.2, x1: 42.8, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
@@ -1188,6 +1196,20 @@
       [G.x0 + 0.12, G.x1 - 0.12].forEach(function (x) { boxUp(gr, x - 0.1, x + 0.1, G.z0, G.z1, G.top - 0.2, G.top, C.wood); });
       addRoof(gr, { axis: 'z', cx: (G.x0 + G.x1) / 2, cz: (G.z0 + G.z1) / 2, W: G.z1 - G.z0, D: G.x1 - G.x0 + 1.4, H: 1.1, base: G.top, lift: 0.25 });
       [-24.4, -29.7].forEach(function (z) { lamp((G.x0 + G.x1) / 2, G.top - 0.3, z, 0.7); });
+    })();
+
+    /* ==== 알림판 (대문 안 오른쪽) ==== */
+    (function () {
+      const B = BOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2;
+      [x0 - 0.12, x1 + 0.12].forEach(function (x) {
+        cyl(b, x, 1.3, B.z - 0.05, 0.09, 2.6, C.wood);
+        cyl(b, x, 0.08, B.z - 0.05, 0.16, 0.16, C.stoneDark);
+        addBlock(x - 0.14, x + 0.14, B.z - 0.19, B.z + 0.09);
+      });
+      boxUp(b, x0 - 0.08, x1 + 0.08, B.z - 0.1, B.z, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
+      boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.09, B.z + 0.01, B.y0 - 0.04, B.y0, C.wood);
+      addBlock(x0, x1, B.z - 0.12, B.z + 0.03);
+      addRoof(b, { axis: 'x', cx: B.x, cz: B.z - 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
     })();
 
     /* ==== 마당 ==== */
@@ -1808,12 +1830,14 @@
     ctx.fillText('매일 자정에 새 밈으로 바뀌어요', W - 40, H - 28);
   }
   const slideTex = gl.createTexture();
+  let BOARD_READY = false;
   let slideDay = -1;
   function refreshSlide() {
     const day = kstDay();
     if (day === slideDay) return;
     slideDay = day;
     drawSlide(day);
+    if (typeof paintBoard === 'function' && BOARD_READY) paintBoard(day);
     gl.bindTexture(gl.TEXTURE_2D, slideTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, SLIDE);
@@ -1918,6 +1942,66 @@
     paintSign(i);
     uploadSigns();
   }
+  const BOARD_CANVAS = document.createElement('canvas');
+  BOARD_CANVAS.width = 1024; BOARD_CANVAS.height = 512;
+  const boardTex = gl.createTexture();
+  function paintBoard(day) {
+    const ctx = BOARD_CANVAS.getContext('2d'), W = 1024, Hh = 512;
+    const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    ctx.fillStyle = '#c99a66'; ctx.fillRect(0, 0, W, Hh);
+    // 코르크 점무늬
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 2 ? 'rgba(120,80,40,0.18)' : 'rgba(255,235,200,0.16)';
+      ctx.fillRect((i * 97) % W, (i * 53 + (i >> 3) * 7) % Hh, 3, 3);
+    }
+    ctx.fillStyle = '#4a2f1d'; ctx.fillRect(0, 0, W, 64);
+    ctx.fillStyle = '#f4e7c6'; ctx.font = 'bold 38px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('알림판', W / 2, 33);
+    const meme = memeOfDay(day)[0];
+    POSTERS.forEach(function (ps, i) {
+      const pw = 290, ph = 400, cx = 180 + i * 332, cy = 290, rot = [-0.035, 0.02, -0.015][i];
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rot);
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph);
+      ctx.fillStyle = '#fffaf0'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+      ctx.fillStyle = ps.color; ctx.fillRect(-pw / 2, -ph / 2, pw, 84);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px ' + FONT;
+      ctx.fillText(ps.title, 0, -ph / 2 + 44);
+      ctx.fillStyle = '#2a2723';
+      const lines = ps.kind === 'lecture' ? [ps.lines[0], ps.lines[1], '\u201c' + meme + '\u201d'] : ps.lines;
+      lines.forEach(function (t, k) {
+        const big = (ps.kind === 'herb' && k === 0) || (ps.kind === 'lecture' && k === 2);
+        let fs = big ? 54 : 28;
+        ctx.font = (big ? 'bold ' : '') + fs + 'px ' + FONT;
+        while (ctx.measureText(t).width > pw - 30 && fs > 16) { fs -= 2; ctx.font = (big ? 'bold ' : '') + fs + 'px ' + FONT; }
+        ctx.fillText(t, 0, -ph / 2 + 150 + k * 70 + (big ? 6 : 0));
+      });
+      // 압정
+      ctx.fillStyle = ['#d0453a', '#3a7bd0', '#e0b020'][i];
+      ctx.beginPath(); ctx.arc(0, -ph / 2 + 14, 9, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    });
+    gl.bindTexture(gl.TEXTURE_2D, boardTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, BOARD_CANVAS);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  BOARD_READY = true;
+  paintBoard(kstDay());
+  const BOARD_GEO = (function () {
+    const B = BOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2, z = B.z + 0.012;
+    const pb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, B.y0, z, x1, B.y0, z, x1, B.y1, z, x0, B.y0, z, x1, B.y1, z, x0, B.y1, z]), gl.STATIC_DRAW);
+    const ub = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ub);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+    return { pos: pb, uv: ub };
+  })();
   function drawTexQuads(vp, posBuf, uvBuf, n, tex) {
     gl.useProgram(PT.p);
     gl.disableVertexAttribArray(2);
@@ -2336,6 +2420,8 @@
     tap = null;
     pointerEnd(e);
     if (t && t.id === e.pointerId && t.far < 10 && performance.now() - t.t < 450) {
+      // 마우스 왼쪽 클릭은 Z 키와 같아요 (상호작용 또는 휘두르기)
+      if (e.pointerType === 'mouse') { if (e.button === 0) useNearest(); return; }
       const r = canvas.getBoundingClientRect();
       onTap(e.clientX - r.left, e.clientY - r.top);
     }
@@ -2994,6 +3080,7 @@
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
     if (Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
     drawTexQuads(vp, SIGN_GEO.pos, SIGN_GEO.uv, SIGN_GEO.n, signTex);
+    if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
 
     // 비치는 것
     gl.enable(gl.BLEND);
