@@ -227,6 +227,14 @@
     camWalls.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), y0, y1, z0: Math.min(z0, z1), z1: Math.max(z0, z1) });
   }
 
+  // 밟을 수 있는 지붕 면 (기와 곡면 그대로)
+  const roofSurfs = [];
+  function roofHeight(o, x, z) {
+    const u = o.axis === 'x' ? x - o.cx : z - o.cz, v = o.axis === 'x' ? z - o.cz : x - o.cx;
+    if (Math.abs(u) > o.W / 2 || Math.abs(v) > o.D / 2) return -1;
+    const sv = 1 - Math.abs(v) / (o.D / 2), lift = (o.lift || 0) * Math.pow(Math.abs(u) / (o.W / 2), 2.4);
+    return o.base + o.H * (sv * sv * 0.35 + sv * 0.65) + lift * (1 - sv) * (1 - sv) + 0.02;
+  }
   // upper: 누각 2층처럼 아래로 지나갈 수 있는 바닥
   function addFloor(x0, x1, z0, z1, h, upper) {
     floors.push({ x0, x1, z0, z1, h, upper: !!upper });
@@ -240,6 +248,13 @@
     let h = 0;
     for (const f of floors) {
       if (x >= f.x0 && x <= f.x1 && z >= f.z0 && z <= f.z1 && f.h > h && (below == null || f.h <= below) && !(ground && f.upper)) h = f.h;
+    }
+    // 지붕은 그보다 위에 있을 때(below 를 줄 때)만 바닥이 돼요
+    if (below != null && !ground) {
+      for (const o of roofSurfs) {
+        const r = roofHeight(o, x, z);
+        if (r > h && r <= below) h = r;
+      }
     }
     return h;
   }
@@ -441,6 +456,7 @@
   }
 
   function addRoof(b, o) {
+    if (o.D > 1.5) roofSurfs.push(o); // 담장 위 작은 지붕은 담장 윗면 바닥으로 따로 있어요
     b.add(geoRoof(o), M.ident(), C.tile);
     // 용마루
     const len = o.W * 0.98;
@@ -2605,7 +2621,7 @@
         player.punchHit = true;
         if (punchHits()) {
           const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
-          player.kbX = -fx; player.kbZ = -fz; player.kb = player.inAir ? 3.5 : 5.0;
+          player.kbX = -fx; player.kbZ = -fz; player.kb = player.inAir ? 6.5 : 5.0;
           player.vy = Math.max(player.vy, 3.0); player.inAir = true; player.kbJump = true; player.airDash = true;
           Sound.click(false);
         }
@@ -2640,7 +2656,7 @@
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      stepPlayer(mx / l, mz / l, player.dash > 0 ? 9.5 : 2.6 * amt * (isRunning() ? RUN : 1), dt);
+      stepPlayer(mx / l, mz / l, player.dash > 0 ? 9.5 : 2.6 * amt * (isRunning() ? RUN : 1) * (player.kb > 0.8 ? 0.12 : 1), dt);
       player.walk = lerp(player.walk, amt, k);
     } else if (player.dash > 0 && !player.spot) {
       slidePlayer(Math.sin(player.yaw), Math.cos(player.yaw), 9.5 * dt);
