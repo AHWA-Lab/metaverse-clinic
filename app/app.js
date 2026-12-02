@@ -323,9 +323,9 @@
 
   const C = {
     bronze: [0.6, 0.48, 0.3],
-    blush: [1.0, 0.62, 0.6],
+    blush: [.96, .48, .53],
     brass: [0.82, 0.68, 0.35],
-    glow: [1.9, 1.7, 1.25],
+    glow: [1.18, 1.06, .82],
     fire: [1.4, 0.7, 0.25],
     herb: [0.55, 0.52, 0.32],
     herbs: [[0.62, 0.45, 0.25], [0.7, 0.6, 0.3], [0.45, 0.3, 0.2]],
@@ -337,32 +337,32 @@
     cushion: [0.72, 0.36, 0.3],
     seat: [0.82, 0.38, 0.36],
     screen: [0.93, 0.94, 0.95],
-    grass: [0.5, 0.75, 0.42],
-    grass2: [0.45, 0.69, 0.38],
-    sand: [0.9, 0.8, 0.62],
-    stone: [0.77, 0.75, 0.72],
-    stoneDark: [0.63, 0.61, 0.6],
-    plaster: [0.99, 0.96, 0.9],
-    hanji: [1.0, 0.97, 0.9],
-    wood: [0.72, 0.49, 0.32],
-    woodDark: [0.54, 0.36, 0.25],
-    woodLight: [0.88, 0.68, 0.47],
-    maru: [0.9, 0.7, 0.48],
-    jangpan: [0.96, 0.82, 0.55],
+    grass: [.53, .76, .39],
+    grass2: [.47, .71, .35],
+    sand: [.87, .74, .55],
+    stone: [.81, .75, .67],
+    stoneDark: [.68, .63, .57],
+    plaster: [.96, .88, .77],
+    hanji: [.96, .89, .76],
+    wood: [.70, .46, .30],
+    woodDark: [.50, .32, .23],
+    woodLight: [.87, .65, .44],
+    maru: [.86, .66, .46],
+    jangpan: [.90, .77, .57],
     earthFloor: [0.82, 0.74, 0.64],
-    tile: [0.42, 0.48, 0.6],
-    tileLight: [0.5, 0.56, 0.68],
-    ridge: [0.34, 0.38, 0.48],
-    leaf: [0.42, 0.69, 0.37],
-    leaf2: [0.55, 0.78, 0.42],
-    pine: [0.32, 0.58, 0.42],
+    tile: [.40, .55, .61],
+    tileLight: [.44, .59, .65],
+    ridge: [.32, .45, .51],
+    leaf: [.35, .68, .37],
+    leaf2: [.55, .77, .40],
+    pine: [.28, .58, .42],
     bark: [0.55, 0.39, 0.28],
     persimmon: [1.0, 0.56, 0.2],
     jar: [0.42, 0.27, 0.2],
     white: [0.95, 0.95, 0.93],
     linen: [0.91, 0.87, 0.79],
-    sage: [0.62, 0.8, 0.68],
-    steel: [0.74, 0.76, 0.79],
+    sage: [.59, .81, .70],
+    steel: [.62, .72, .76],
     clay: [0.66, 0.43, 0.3],
     brick: [0.78, 0.5, 0.38],
     dark: [0.16, 0.16, 0.18],
@@ -1506,7 +1506,8 @@
     'void main() {',
     '  vec4 w = uModel * vec4(aPos, 1.0);',
     '  vW = w.xyz;',
-    '  vN = (uModel * vec4(aNor, 0.0)).xyz;',
+    '  vec3 x = uModel[0].xyz, y = uModel[1].xyz, z = uModel[2].xyz;',
+    '  vN = cross(y, z) * aNor.x + cross(z, x) * aNor.y + cross(x, y) * aNor.z;',
     '  vC = aCol;',
     '  vec3 nn = normalize(vN);',
     '  float facing = 1.0 - abs(dot(nn, uSunDirV));',
@@ -1558,22 +1559,22 @@
     '  vec3 base = vC * uTint;',
     '  float nd = dot(n, uSunDir);',
     '  float sh = nd > 0.0 ? shadowAt(nd) : 0.0;',
-    '  float wrap = clamp((nd + 0.3) / 1.3, 0.0, 1.0);',
-    '  float toon = smoothstep(0.2, 0.32, wrap) * 0.62 + smoothstep(0.58, 0.7, wrap) * 0.38;',
-    '  vec3 hemi = mix(uGround, uSky, n.y * 0.5 + 0.5) * vec3(0.84, 0.88, 1.0);',
+    '  float wrap = clamp((nd + 0.20) / 1.20, 0.0, 1.0);',
+    '  float toon = smoothstep(0.18, 0.34, wrap) * 0.60 + smoothstep(0.55, 0.73, wrap) * 0.40;',
+    '  vec3 hemi = mix(uGround, uSky, n.y * 0.5 + 0.5);',
     '  vec3 col = base * (hemi + uSunCol * toon * sh);',
     '  float ind = 0.0;',
     '  for (int i = 0; i < 6; i++) {',
     '    vec4 r = uIn[i];',
     '    if (vW.x > r.x && vW.x < r.z && vW.z > r.y && vW.z < r.w && vW.y < uInY[i]) ind = 1.0;',
     '  }',
-    '  col += base * vec3(0.52, 0.46, 0.36) * ind;',
+    '  col += base * vec3(0.22, 0.18, 0.13) * ind;',
     '  vec3 v = normalize(uEye - vW);',
     '  float rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);',
-    '  col += vec3(1.0, 0.95, 0.85) * rim * 0.16;',
+    '  col += mix(base, vec3(1.0, 0.96, 0.88), 0.42) * rim * 0.085;',
     '  float lum = dot(col, vec3(0.299, 0.587, 0.114));',
     '  col = mix(vec3(lum), col, 1.12);',
-    '  col = col / (1.0 + col * 0.35) * 1.35;',
+    '  col = col / (1.0 + col * 0.27) * 1.24;',
     '  float d = length(vW - uEye);',
     '  float f = clamp((d - 35.0) / 90.0, 0.0, 0.85);',
     '  col = mix(col, uFog, f);',
@@ -1689,7 +1690,7 @@
     M.ortho(-50, 50, -50, 50, 1, 170),
     M.lookAt([LIGHT_CENTER[0] + SUN[0] * 70, LIGHT_CENTER[1] + SUN[1] * 70, LIGHT_CENTER[2] + SUN[2] * 70], LIGHT_CENTER, [0, 1, 0])
   );
-  const SKY = [0.68, 0.85, 0.96];
+  const SKY = [0.73, 0.87, 0.93];
 
   /* ======================================================================
    * 12. 장면 올리기
@@ -2946,9 +2947,9 @@
     gl.uniformMatrix4fv(u.uLightVP, false, LIGHT_VP);
     gl.uniform3fv(u.uSunDir, SUN);
     gl.uniform3fv(u.uSunDirV, SUN);
-    gl.uniform3fv(u.uSunCol, [0.74, 0.66, 0.52]);
-    gl.uniform3fv(u.uSky, [0.5, 0.55, 0.62]);
-    gl.uniform3fv(u.uGround, [0.42, 0.38, 0.34]);
+    gl.uniform3fv(u.uSunCol, [0.48, 0.42, 0.32]);
+    gl.uniform3fv(u.uSky, [0.60, 0.66, 0.75]);
+    gl.uniform3fv(u.uGround, [0.52, 0.49, 0.50]);
     gl.uniform4fv(u['uIn[0]'], IN_RECTS);
     gl.uniform1fv(u['uInY[0]'], IN_TOPS);
     gl.uniform3fv(u.uEye, eye);
