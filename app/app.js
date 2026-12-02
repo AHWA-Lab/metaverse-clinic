@@ -633,6 +633,10 @@
   const ANNEX_FLOOR = 0.55; // 별채 마루 높이
   const ANNEX_TOP = 3.55;
   const FENCE = { x0: -24, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
+  // 접수 데스크 · 대기실(대청) · 대기실 벽 진료명단
+  const RECEPTION = { box: [-1.9, 1.9, FLOOR, FLOOR + 1.12, -19.7, -18.9] };
+  const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
+  const QBOARD = { x: -4.66, z: -17.4, w: 2.4, y0: 1.35, y1: 2.95 }; // 대청 서쪽 벽, 대청 쪽을 봐요
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
   const BOARD = { x: 4.3, z: 16.4, w: 2.8, y0: 0.95, y1: 2.35 };
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
@@ -875,8 +879,8 @@
     addRoof(northRoof, { axis: 'x', cx: 0, cz: -15.75, W: 35.4, D: 13.8, H: 3.3, base: WALL_TOP + 0.05, lift: 0.6 });
     INDOOR.push([-16.6, -21.6, 16.6, CZ1, WALL_TOP]);
 
-    // 대표 진료실 (대표한의사)
-    hyunpan(b, '대표 진료실', -13.2, WALL_TOP - 0.26, RZ1 + 0.12, '+z', 1.3);
+    // 원장실 (대표한의사)
+    hyunpan(b, '원장실', -13.2, WALL_TOP - 0.26, RZ1 + 0.12, '+z', 1.3);
     boxUp(b, -14.0, -12.4, -19.3, -18.6, FLOOR + 0.72, FLOOR + 0.78, C.woodDark);
     boxUp(b, -13.95, -13.8, -19.25, -18.65, FLOOR, FLOOR + 0.72, C.woodDark);
     boxUp(b, -12.6, -12.45, -19.25, -18.65, FLOOR, FLOOR + 0.72, C.woodDark);
@@ -917,6 +921,8 @@
     ball(b, -1.4, FLOOR + 1.38, -19.3, 0.26, 0.24, 0.26, C.leaf2);
     cabinet('x', -21.1, -4.4, -1.8, FLOOR, 1.9, 1);
     pot(b, 4.35, FLOOR, -20.8, 0.9);
+    // 진료명단 판 (서쪽 벽)
+    boxUp(b, QBOARD.x - 0.06, QBOARD.x - 0.005, QBOARD.z - QBOARD.w / 2 - 0.07, QBOARD.z + QBOARD.w / 2 + 0.07, QBOARD.y0 - 0.07, QBOARD.y1 + 0.07, C.woodDark);
     bench(-4.2, -2.4, -16.4, FLOOR);
     bench(2.4, 4.2, -16.4, FLOOR);
     bench(-4.2, -2.4, -14.8, FLOOR);
@@ -1212,7 +1218,7 @@
       K.rooms.forEach(function (r, i) {
         const c = centers[i];
         K['sign' + i] = hyunpan(b, '진료실 ' + (i + 1), c, WALL_TOP - 0.26, K.zr + 0.12, '+z');
-        // 책상 (대표 진료실과 같은 모양)
+        // 책상 (원장실 책상과 같은 모양)
         boxUp(b, c - 0.8, c + 0.8, -19.3 + dz, -18.6 + dz, FLOOR + 0.72, FLOOR + 0.78, C.woodDark);
         boxUp(b, c - 0.75, c - 0.6, -19.25 + dz, -18.65 + dz, FLOOR, FLOOR + 0.72, C.woodDark);
         boxUp(b, c + 0.6, c + 0.75, -19.25 + dz, -18.65 + dz, FLOOR, FLOOR + 0.72, C.woodDark);
@@ -2086,6 +2092,51 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
     return { pos: pb, uv: ub };
   })();
+  const QB_CANVAS = document.createElement('canvas');
+  QB_CANVAS.width = 768; QB_CANVAS.height = 512;
+  const qbTex = gl.createTexture();
+  function paintQueueBoard() {
+    const ctx = QB_CANVAS.getContext('2d'), W = 768, Hh = 512;
+    const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
+    ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = '#2e6b55'; ctx.fillRect(0, 0, W, 84);
+    ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.font = 'bold 44px ' + FONT; ctx.fillText('진료명단', W / 2, 44);
+    ctx.textAlign = 'left';
+    if (!QUEUE.length) {
+      ctx.fillStyle = '#8a837a'; ctx.font = '34px ' + FONT; ctx.textAlign = 'center';
+      ctx.fillText('기다리는 환자가 없어요', W / 2, 290);
+    }
+    QUEUE.slice(0, 7).forEach(function (e, i) {
+      const y = 128 + i * 54, st = statusOf(e);
+      ctx.fillStyle = i % 2 ? '#f3ecdc' : '#fbf6ea'; ctx.fillRect(16, y - 26, W - 32, 52);
+      ctx.fillStyle = '#2a2723'; ctx.font = 'bold 32px ' + FONT; ctx.textAlign = 'left';
+      ctx.fillText((i + 1) + '.  ' + e.name + roomLabel(e), 36, y);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = st === '부재중' ? '#a0603a' : st === '대기중' ? '#2e6b55' : '#5d5aa0';
+      ctx.font = 'bold 30px ' + FONT;
+      ctx.fillText(st, W - 36, y);
+    });
+    if (QUEUE.length > 7) { ctx.fillStyle = '#8a837a'; ctx.font = '24px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('외 ' + (QUEUE.length - 7) + '명', W / 2, Hh - 22); }
+    gl.bindTexture(gl.TEXTURE_2D, qbTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, QB_CANVAS);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
+  const QB_GEO = (function () {
+    const Q = QBOARD, x = Q.x, zl = Q.z + Q.w / 2, zr = Q.z - Q.w / 2; // +x 쪽을 보니 왼쪽이 큰 z
+    const pb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x, Q.y0, zl, x, Q.y0, zr, x, Q.y1, zr, x, Q.y0, zl, x, Q.y1, zr, x, Q.y1, zl]), gl.STATIC_DRAW);
+    const ub = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ub);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
+    return { pos: pb, uv: ub };
+  })();
   function drawTexQuads(vp, posBuf, uvBuf, n, tex) {
     gl.useProgram(PT.p);
     gl.disableVertexAttribArray(2);
@@ -2126,6 +2177,34 @@
   LOOKS.gown = Object.assign({}, LOOKS.doctor, { hair: LOOKS.player.hair, shoes: LOOKS.player.shoes });
   const player = new Person(LOOKS.player);
   player.clinic = -1; // 지금 쓰는 진료실 번호
+  const qPanel = document.getElementById('queuePanel'), qList = document.getElementById('queueList');
+  document.getElementById('callBtn').addEventListener('click', function () {
+    this.blur();
+    if (player.spot && player.spot.clinic != null) callNext(player.spot.clinic);
+  });
+  function renderQueuePanel() {
+    const show = !!(player.spot && player.spot.clinic != null);
+    qPanel.hidden = !show;
+    if (!show) return;
+    while (qList.firstChild) qList.removeChild(qList.firstChild);
+    if (!QUEUE.length) {
+      const li = document.createElement('li');
+      li.className = 'queue-empty';
+      li.textContent = '기다리는 환자가 없어요';
+      qList.appendChild(li);
+    }
+    QUEUE.forEach(function (e, i) {
+      const li = document.createElement('li');
+      const nm = document.createElement('span');
+      nm.textContent = (i + 1) + '. ' + e.name + roomLabel(e);
+      const st = document.createElement('span');
+      const t = statusOf(e);
+      st.className = 'queue-st' + (t === '부재중' ? ' is-away' : t === '대기중' ? ' is-wait' : ' is-called');
+      st.textContent = t;
+      li.appendChild(nm); li.appendChild(st);
+      qList.appendChild(li);
+    });
+  }
   function takeClinic(i) {
     if (player.clinic === i) return;
     leaveClinic();
@@ -2610,12 +2689,14 @@
       const lx = Math.abs(hx) * 1.0 + Math.abs(hz) * 0.45, lz = Math.abs(hz) * 1.0 + Math.abs(hx) * 0.45;
       return [cx - lx, cx + lx, o.base, o.top + 0.22, cz - lz, cz + lz];
     }
+    if (kind === 'desk') return o.box;
     if (kind === 'heater') return [Math.min(o.x, o.px) - 0.3, Math.max(o.x, o.px) + 0.3, FLOOR, o.y + 0.2, o.z - 0.3, o.z + 0.3];
     if (o.lie) return [o.x - 0.42, o.x + 0.42, o.lieY - 0.25, o.lieY + 0.35, o.z - 1.85, o.z + 0.1];
     const h = o.sit ? 1.6 : 2.0;
     return [o.x - 0.38, o.x + 0.38, o.y - (o.sit ? 0.15 : 0), o.y + h, o.z - 0.38, o.z + 0.38];
   }
   function labelOf(t) {
+    if (t.kind === 'desk') return myEntry() ? '진료취소' : '진료등록';
     if (t.kind === 'heater') return t.ref.on ? '온열기 끄기' : '온열기 켜기';
     if (t.kind === 'npc') return '인사하기';
     return t.ref.kind === 'sit' ? '앉기' : '눕기';
@@ -2637,6 +2718,77 @@
     }
     return false;
   }
+  /* ---- 진료명단 ---- */
+  // { id, name, npc, called(진료실 번호 또는 -1) }  같은 공간을 나누게 되면 다른 접속자도 여기에 들어와요
+  const QUEUE = [{ id: 'npc1', name: '손님', npc: true, called: -1, room: null }];
+  // 원장이 있는 진료실 번호들 (같은 공간을 나누면 다른 접속자 원장도 여기에 더해요)
+  const doctorRooms = () => (player.clinic >= 0 ? [player.clinic] : []);
+  let lastDoctors = '';
+  function assignRooms() {
+    const rooms = doctorRooms(), key = rooms.join(',');
+    QUEUE.forEach(function (e) {
+      if (e.called >= 0) return;
+      if (!rooms.length) e.room = 'boss';
+      else if (e.room === 'boss' || e.room == null || rooms.indexOf(e.room) < 0) e.room = rooms[Math.floor(Math.random() * rooms.length)];
+    });
+    if (key !== lastDoctors) { lastDoctors = key; queueDirty = true; }
+  }
+  const roomLabel = (e) => (e.called >= 0 ? '' : e.room === 'boss' ? ' (원장실)' : e.room != null ? ' (진료실 ' + (e.room + 1) + ')' : '');
+  const myEntry = () => QUEUE.find(function (e) { return e.id === 'me'; });
+  const inWaiting = () => player.x > WAITING.x0 && player.x < WAITING.x1 && player.z > WAITING.z0 && player.z < WAITING.z1 && player.y < FLOOR + 1.5;
+  function statusOf(e) {
+    if (e.called >= 0) return '호출됨 · 진료실 ' + (e.called + 1);
+    if (e.npc) return '대기중';
+    return inWaiting() ? '대기중' : '부재중';
+  }
+  function toggleRegister() {
+    const me = myEntry();
+    if (me) {
+      QUEUE.splice(QUEUE.indexOf(me), 1);
+      note('진료명단에서 뺐어요');
+      Sound.click(false);
+    } else {
+      QUEUE.push({ id: 'me', name: PLAYER_NAME, npc: false, called: -1, room: null });
+      assignRooms();
+      note('진료명단에 올렸어요. 대기실에서 기다려요');
+      Sound.click(true);
+    }
+    queueDirty = true;
+  }
+  function callNext(room) {
+    assignRooms();
+    const e = QUEUE.find(function (q) { return q.called < 0 && q.room === room; });
+    if (!e) { note('진료실 ' + (room + 1) + ' 로 배정된 환자가 없어요'); return; }
+    e.called = room;
+    note(e.name + ' 님, 진료실 ' + (room + 1) + ' 로 오세요');
+    Sound.call();
+    queueDirty = true;
+    if (e.npc) {
+      // 손님은 잠시 뒤 진료실로 들어간 것으로 쳐요
+      setTimeout(function () {
+        const i = QUEUE.indexOf(e);
+        if (i >= 0) { QUEUE.splice(i, 1); queueDirty = true; note(e.name + ' 님이 진료실 ' + (room + 1) + ' 에 들어갔어요'); }
+      }, 4000);
+    }
+  }
+  // 호출된 내가 그 진료실에 들어가면 명단에서 빠져요
+  function checkQueue() {
+    const me = myEntry();
+    if (me && me.called >= 0) {
+      const r = CLINIC.rooms[me.called];
+      if (player.x > r[0] && player.x < r[1] && player.z > CLINIC.z0 && player.z < CLINIC.zr) {
+        QUEUE.splice(QUEUE.indexOf(me), 1);
+        queueDirty = true;
+        note('진료실 ' + (me.called + 1) + ' 에 들어왔어요');
+      }
+    }
+    const w = inWaiting();
+    if (w !== lastWaiting) { lastWaiting = w; queueDirty = true; }
+    const before = lastDoctors;
+    assignRooms();
+    if (before !== lastDoctors) renderQueuePanel();
+  }
+  let queueDirty = true, lastWaiting = null;
   function updateTarget() {
     const fwdOn = !player.spot;
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
@@ -2667,6 +2819,7 @@
     SPOTS.forEach(function (sp) { consider('spot', sp); });
     HEATERS.forEach(function (h) { consider('heater', h); });
     npcs().forEach(function (n) { consider('npc', n); });
+    consider('desk', RECEPTION);
     useTarget = best;
   }
   function goToSpot(sp) {
@@ -2685,7 +2838,8 @@
       return;
     }
     const t = useTarget;
-    if (t.kind === 'heater') toggleHeater(t.ref);
+    if (t.kind === 'desk') toggleRegister();
+    else if (t.kind === 'heater') toggleHeater(t.ref);
     else if (t.kind === 'npc') {
       bubbleOf = t.ref; bubbleUntil = performance.now() + 2600;
       Sound.click(true);
@@ -2749,12 +2903,14 @@
     return false;
   }
   function sitDown(sp) {
+    queueDirty = true;
     if (sp.clinic != null) takeClinic(sp.clinic);
     player.spot = sp;
     note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
   }
   function standUp() {
     const sp = player.spot;
+    queueDirty = true;
     player.lieTime = 0; player.lieStart = 0;
     player.eyesShut = false;
     player.spot = null;
@@ -2811,6 +2967,7 @@
 
   function updatePlayer(dt) {
     checkClinic();
+    checkQueue();
     if (wantJump) {
       wantJump = false;
       if (!player.inAir || player.kbJump) {
@@ -3182,6 +3339,8 @@
     if (Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
     drawTexQuads(vp, SIGN_GEO.pos, SIGN_GEO.uv, SIGN_GEO.n, signTex);
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
+    if (queueDirty) { queueDirty = false; paintQueueBoard(); renderQueuePanel(); }
+    if (Math.hypot(player.x - QBOARD.x, player.z - QBOARD.z) < 40) drawTexQuads(vp, QB_GEO.pos, QB_GEO.uv, 6, qbTex);
 
     // 비치는 것
     gl.enable(gl.BLEND);
@@ -3324,6 +3483,12 @@
     let humGain = null;
     return {
       get on() { return on; },
+      call() {
+        if (!on || !ctx) return;
+        const t = ctx.currentTime;
+        tone(t, 784, 0.09, 0.9);
+        tone(t + 0.45, 659, 0.09, 1.2);
+      },
       hop() {
         if (!on || !ctx) return;
         tone(ctx.currentTime, 420, 0.04, 0.12, 'sine', 840, 0.1);

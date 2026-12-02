@@ -212,3 +212,55 @@ body {
 .nogl[hidden] {
   display: none;
 }
+
+/* 진료실 의사 자리: 진료명단 */
+.queue-panel {
+  position: absolute;
+  right: 12px;
+  top: 64px;
+  width: min(260px, calc(100% - 24px));
+  padding: 12px;
+  z-index: 3;
+}
+
+.queue-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.queue-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.queue-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--rk-line);
+  font-size: 14px;
+}
+
+.queue-st {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.queue-st.is-wait { color: var(--rk-accent); }
+.queue-st.is-away { opacity: 0.6; }
+.queue-st.is-called { text-decoration: underline; }
+
+.queue-list .queue-empty {
+  justify-content: center;
+  opacity: 0.7;
+}
+
+.queue-call {
+  width: 100%;
+  min-height: 44px;
+  font-weight: 600;
+}
