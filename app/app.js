@@ -611,7 +611,25 @@
   const steamSources = [];
   const tags = []; // 방 이름표 { text, pos, kind } (이제 화면엔 안 띄우고 현판으로 걸어요)
   const SIGNS = []; // 현판 { text, sub, x, y, z, face, w, h }
-  const PLAYER_NAME = '사용자명'; // 로빈 사용자 이름을 받을 수 있으면 여기로 바꿔요
+  // 접속한 곳과 계정: 로빈(kmca)이면 등에 KMCA, AJAD 면 등에 AJ.
+  // 이름 · 신분(한의사 / 한의대생)은 RobinApp 이 주는 사용자 정보에서 읽어요. 정확한 이름은 운영 측에 확인할 것.
+  // 미리보기 시험: 주소 끝에 ?site=ajad · ?role=student
+  const IDENTITY = (function () {
+    let q = null;
+    try { q = new URLSearchParams(location.search); } catch (e) { q = null; }
+    const flag = (k) => (q && q.get(k)) || '';
+    let where = '';
+    try { where = (location.hostname + ' ' + document.referrer).toLowerCase(); } catch (e) { where = ''; }
+    const site = flag('site') ? (flag('site').toLowerCase() === 'ajad' ? 'AJAD' : 'KMCA') : (/ajad/.test(where) ? 'AJAD' : 'KMCA');
+    const R = window.RobinApp || {};
+    let u = null;
+    try { u = typeof R.user === 'function' ? R.user() : (R.user || R.me || null); } catch (e) { u = null; }
+    const name = (u && (u.name || u.nickname || u.displayName)) || '사용자명';
+    const raw = String((u && (u.role || u.type || u.memberType || u.job)) || flag('role') || (u ? '' : '한의사'));
+    const role = /학생|student/i.test(raw) ? '한의대생' : /한의사|doctor|kmd|원장/i.test(raw) ? '한의사' : '';
+    return { site, back: site === 'AJAD' ? 'AJ' : 'KMCA', name: role ? role + ' ' + name : name };
+  })();
+  const PLAYER_NAME = IDENTITY.name;
   // 진료동 (강의실 뒤 북동쪽): 진료실 1 · 2 · 3
   const CLINIC = { x0: -13, x1: 13, z0: -41, zr: -34, z1: -32.2, rooms: [[-13, -7.2], [-7.2, -1.4], [-1.4, 4.4]], ward: [4.4, 13] };
   // 접수 · 대기(대청) 뒤에서 진료동까지 이어지는 회랑
@@ -638,7 +656,7 @@
   const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
   const QBOARD = { x: -4.66, z: -17.4, w: 2.4, y0: 1.35, y1: 2.95 }; // 대청 서쪽 벽, 대청 쪽을 봐요
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
-  const BOARD = { x: 4.3, z: 16.4, w: 2.8, y0: 0.95, y1: 2.35 };
+  const BOARD = { x: 2.4, z: 15.6, w: 2.8, y0: 0.95, y1: 2.35 }; // 자갈길(서쪽)을 바라봐요, z 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
     { kind: 'lecture', title: '오늘의 밈 강의', color: '#2e6b55', lines: ['강의실에서 매일 새 밈', '오늘의 밈'] },
@@ -1268,16 +1286,16 @@
 
     /* ==== 알림판 (대문 안 오른쪽) ==== */
     (function () {
-      const B = BOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2;
-      [x0 - 0.12, x1 + 0.12].forEach(function (x) {
-        cyl(b, x, 1.3, B.z - 0.05, 0.09, 2.6, C.wood);
-        cyl(b, x, 0.08, B.z - 0.05, 0.16, 0.16, C.stoneDark);
-        addBlock(x - 0.14, x + 0.14, B.z - 0.19, B.z + 0.09);
+      const B = BOARD, z0 = B.z - B.w / 2, z1 = B.z + B.w / 2;
+      [z0 - 0.12, z1 + 0.12].forEach(function (z) {
+        cyl(b, B.x + 0.05, 1.3, z, 0.09, 2.6, C.wood);
+        cyl(b, B.x + 0.05, 0.08, z, 0.16, 0.16, C.stoneDark);
+        addBlock(B.x - 0.09, B.x + 0.19, z - 0.14, z + 0.14);
       });
-      boxUp(b, x0 - 0.08, x1 + 0.08, B.z - 0.1, B.z, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
-      boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.09, B.z + 0.01, B.y0 - 0.04, B.y0, C.wood);
-      addBlock(x0, x1, B.z - 0.12, B.z + 0.03);
-      addRoof(b, { axis: 'x', cx: B.x, cz: B.z - 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
+      boxUp(b, B.x, B.x + 0.1, z0 - 0.08, z1 + 0.08, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
+      boxUp(b, B.x - 0.01, B.x + 0.09, z0 - 0.04, z1 + 0.04, B.y0 - 0.04, B.y0, C.wood);
+      addBlock(B.x - 0.03, B.x + 0.12, z0, z1);
+      addRoof(b, { axis: 'z', cx: B.x + 0.05, cz: B.z, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
     })();
 
     /* ==== 마당 ==== */
@@ -1479,6 +1497,8 @@
     }, this);
 
     oval(hip, 0, 0.19, 0, L.coat ? 0.61 : 0.56, (L.coat ? 0.77 : 0.66) * breath, 0.41, L.top);
+    this.backM = M.chain(hip, M.T(0, 0.19, 0), M.S(1, breath, 1));
+    this.backCoat = !!L.coat;
     // 가운은 주머니, 나머지 옷은 작은 단색 수를 놓아요.
     if (L.coat) oval(hip, 0.13, 0.25, 0.18, 0.13, 0.12, 0.055, [0.56, 0.76, 0.78], GEO.detail);
     else oval(hip, 0.07, 0.26, 0.20, 0.10, 0.08, 0.035, L.stitch || C.white, GEO.detail);
@@ -1943,7 +1963,7 @@
     const vs = ['attribute vec3 aPos;', 'attribute vec2 aUV;', 'uniform mat4 uVP;', 'varying vec2 vUV;',
       'void main() { vUV = aUV; gl_Position = uVP * vec4(aPos, 1.0); }'].join('\n');
     const fs = ['precision mediump float;', 'uniform sampler2D uTex;', 'varying vec2 vUV;',
-      'void main() { gl_FragColor = vec4(texture2D(uTex, vUV).rgb * 1.05, 1.0); }'].join('\n');
+      'void main() { vec4 c = texture2D(uTex, vUV); if (c.a < 0.5) discard; gl_FragColor = vec4(c.rgb * 1.05, 1.0); }'].join('\n');
     const p = gl.createProgram();
     gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
     gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
@@ -2083,10 +2103,11 @@
   BOARD_READY = true;
   paintBoard(kstDay());
   const BOARD_GEO = (function () {
-    const B = BOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2, z = B.z + 0.012;
+    // 서쪽(-x)을 보니 보는 사람 오른쪽이 큰 z
+    const B = BOARD, za = B.z - B.w / 2, zb = B.z + B.w / 2, x = B.x - 0.012;
     const pb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, pb);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, B.y0, z, x1, B.y0, z, x1, B.y1, z, x0, B.y0, z, x1, B.y1, z, x0, B.y1, z]), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x, B.y0, za, x, B.y0, zb, x, B.y1, zb, x, B.y0, za, x, B.y1, zb, x, B.y1, za]), gl.STATIC_DRAW);
     const ub = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, ub);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
@@ -2137,6 +2158,58 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
     return { pos: pb, uv: ub };
   })();
+  const BACK_CANVAS = document.createElement('canvas');
+  BACK_CANVAS.width = 256; BACK_CANVAS.height = 112;
+  const backTex = gl.createTexture();
+  (function () {
+    const ctx = BACK_CANVAS.getContext('2d');
+    ctx.clearRect(0, 0, 256, 112);
+    const FAM = " 'Arial Rounded MT Bold', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
+    ctx.font = '900 100px' + FAM;
+    const fs = Math.min(100, Math.floor(100 * 224 / ctx.measureText(IDENTITY.back).width));
+    ctx.font = '900 ' + fs + 'px' + FAM;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fbf6ea';
+    ctx.strokeText(IDENTITY.back, 128, 58);
+    ctx.fillStyle = '#2f4a6b';
+    ctx.fillText(IDENTITY.back, 128, 58);
+    gl.bindTexture(gl.TEXTURE_2D, backTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, BACK_CANVAS);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  })();
+  // 몸통(타원체) 뒤쪽 면을 따라 휜 판. 뒤에서 보면 오른쪽이 -x 예요
+  function backGeo(rx, ry) {
+    const rz = 0.205, W = 0.32, yc = 0.07, hh = 0.07, N = 8, pos = [], uv = [];
+    const pt = (u, v) => {
+      const x = (0.5 - u) * W, y = yc + (v - 0.5) * 2 * hh;
+      const k = Math.max(0.05, 1 - (x / rx) * (x / rx) - (y / ry) * (y / ry));
+      return [x, y, -rz * Math.sqrt(k) - 0.008];
+    };
+    for (let i = 0; i < N; i++) {
+      const u0 = i / N, u1 = (i + 1) / N;
+      [[u0, 0], [u1, 0], [u1, 1], [u0, 0], [u1, 1], [u0, 1]].forEach(function (c) {
+        pos.push.apply(pos, pt(c[0], c[1])); uv.push(c[0], c[1]);
+      });
+    }
+    const pb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, pb);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const ub = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, ub);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    return { pos: pb, uv: ub, n: N * 6 };
+  }
+  const BACK_GEO = { plain: backGeo(0.28, 0.33), coat: backGeo(0.305, 0.385) };
+  function drawBack(vp, p) {
+    if (!p.backM || p.lie) return;
+    const g = p.backCoat ? BACK_GEO.coat : BACK_GEO.plain;
+    drawTexQuads(M.mul(vp, p.backM), g.pos, g.uv, g.n, backTex);
+  }
   function drawTexQuads(vp, posBuf, uvBuf, n, tex) {
     gl.useProgram(PT.p);
     gl.disableVertexAttribArray(2);
@@ -3336,6 +3409,7 @@
       if (r.alpha > 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, 1); });
     });
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
+    drawBack(vp, player);
     if (Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
     drawTexQuads(vp, SIGN_GEO.pos, SIGN_GEO.uv, SIGN_GEO.n, signTex);
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
