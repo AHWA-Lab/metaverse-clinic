@@ -68,21 +68,38 @@ sh tools/check.sh
 mkdir -p /tmp/mc && cp app/* /tmp/mc/ && cp -r preview/kit /tmp/mc/kit && sed -i '' 's#"/kit/1/#"kit/1/#g' /tmp/mc/index.html && (cd /tmp/mc && python3 -m http.server 8080)
 ```
 
-## 맥 미니 서버판 (함께 접속)
+## 서버판 (세 사이트 함께 접속)
 
-로빈판(세 파일)은 웹소켓을 못 써서 혼자 놀아요. 맥 미니에서 돌리는 서버판은 같은 주소로 들어온 사람끼리 한 공간에서 보여요.
+AJAD(ajad.co.kr) · 로빈(kmca.io) · 일반 공개 페이지에서 들어온 사람이 하나의 서버, 같은 공간에서 만나요.
 
-- 실행: `sh tools/serve.sh` (Node 만 있으면 돼요, 설치할 라이브러리 없음). `PORT`·`HOST`·`MAX_PLAYERS` 로 바꿔요.
-- 파일: `server/server.mjs`(서버), `server/net.js`(서버가 index.html 에 끼워 넣는 연결 코드). `app/` 세 파일은 로빈 규칙 그대로예요.
-- 보이는 것: 다른 접속자의 위치·방향·걷기·앉기·눕기·요가 자세·옷(가운·요가복)·이름표·등 글씨(KMCA/AJ).
-- 아직 혼자만 바뀌는 것: 진료명단, 온열기, NPC 자리.
-- 상태 확인: `/healthz` (지금 접속자 수).
+- 사이트는 서버가 정해요: 서명 토큰(사이트 서버가 비밀키로 서명) → 페이지 주소(Origin) → 그 밖은 일반 손님.
+  - AJAD: `한의사/한의대생 OOO`, 등 글씨 AJ · 로빈: 같은 이름표, 등 글씨 KMCA · 일반: `손님 N`, 등 글씨 없음.
+  - 사이트에 secret 을 넣으면 토큰 없이 보낸 이름은 믿지 않아요. secret 은 서버의 `server/config.json` 에만 둬요(레포 제외).
+- 사이트에 붙이는 법: iframe(`https://서버/?t=토큰`, 권장) 또는 파일 직접 올리기(`net.js` 의 `data-server`). 관리자 안내는 묶음의 `GUIDE-ko.md`.
+- 로빈 앱스토어판 세 파일은 규칙 그대로라 혼자 놀아요. 함께 접속은 로빈 쪽 허용이 필요해요.
+
+모듈 구조 (전용 서버로 옮길 때 코드는 그대로, 설정만 바꿔요)
+
+| 파일 | 하는 일 |
+|---|---|
+| `server/server.mjs` | 연결만 해요 (아래 모듈을 묶음) |
+| `server/lib/config.mjs` | 기본값 ← `server/config.json` ← 환경변수 (`PORT` `HOST` `MAX_PLAYERS` `MC_CONFIG`…) |
+| `server/lib/static.mjs` | 정적 파일 미리 압축 · 해시 캐시 · iframe 허용 사이트 |
+| `server/lib/ws.mjs` | 웹소켓 (다른 구현으로 바꿀 땐 이 파일만) |
+| `server/lib/room.mjs` | 함께 접속 중계 (방을 늘릴 땐 여러 번 만들기) |
+| `server/lib/identity.mjs` | 사이트 · 이름 정하기, 토큰 확인 |
+| `server/net.js` | 브라우저 쪽 연결 |
+| `server/tools/token.mjs` | 비밀키 · 시험 토큰 만들기 |
+| `deploy/deploy.sh` | 묶음 올리기: 인자 없으면 `~/srv/metaverse-clinic`, `user@host:/srv/mc` 면 다른 서버 |
+| `deploy/macos/service.sh` | 휘미니 상시 실행 (launchd: install · restart · stop · status · uninstall) |
+| `deploy/linux/metaverse-clinic.service` · `deploy/Dockerfile` | 전용 서버(systemd · Docker) |
+
+- 개발용: `sh tools/serve.sh` (파일 고치면 다시 읽어요). 상태: `/healthz` (사이트별 접속자 수).
 
 서버 부하를 줄인 방법
 
-- 파일은 켤 때 한 번 읽어 gzip·brotli 로 미리 눌러 둬요(app.js 198KB → 50KB). 요청마다 디스크·압축 일이 없어요.
-- 파일 주소에 내용 해시를 붙여 브라우저가 1년간 다시 받지 않아요. index.html 만 매번 확인하고 안 바뀌면 304 로 끝나요.
-- 접속자는 바뀐 것만, 1초에 최대 8번, 숫자 10개짜리 짧은 배열로 보내요. 가만히 있으면 5초에 한 번만 보내고, 탭을 내리면 안 보내요.
-- 서버는 1초에 10번 모아서 한 번 만든 메시지를 모두에게 그대로 보내요. 아무도 없으면 타이머도 멈춰요.
-- 너무 큰 메시지·너무 잦은 메시지·느린 접속자는 끊거나 건너뛰어요. 그리기는 모두 각자 브라우저에서 해요.
-- 시험(2026-12-03): 가상 접속자 50명, 서버 CPU 약 3%, 메모리 약 34MB, 접속자마다 내려받기 약 13KB/초.
+- 파일은 켤 때 한 번 읽어 gzip · brotli 로 미리 눌러 둬요(app.js 198KB → 50KB). 주소에 내용 해시를 붙여 1년 캐시, index.html 만 304 확인.
+- 접속자는 바뀐 것만, 1초에 최대 8번, 숫자 10개짜리 짧은 배열로 보내요. 가만히 있으면 5초에 한 번, 탭을 내리면 안 보내요.
+- 서버는 100ms 마다 바뀐 것만 모아 한 번 만든 메시지를 모두에게 보내요. 아무도 없으면 타이머도 멈춰요.
+- 큰 메시지 · 잦은 메시지 · 느린 접속자는 끊거나 건너뛰어요. 그리기는 모두 각자 브라우저에서 해요.
+- 시험(2026-12-03, 휘미니): 가상 접속자 50명, CPU 약 3%, 메모리 약 33MB, 접속자마다 내려받기 약 13KB/초.

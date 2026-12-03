@@ -5,22 +5,27 @@
   const SEND_MS = 125;          // 보내는 간격
   const IDLE_MS = 5000;         // 가만히 있어도 이만큼마다 한 번은 보내요(살아 있다는 표시)
   let mc = null, ws = null, me = null, lastSent = '', lastAt = 0, retry = 1000, timer = 0;
+  // 서버 주소: <script src="net.js" data-server="wss://서버/ws"> 또는 window.MC_SERVER, 없으면 이 페이지의 서버
+  // 서명 토큰: 주소의 ?t= 또는 window.MC_TOKEN (사이트 서버가 만들어 줘요)
+  const tag = document.currentScript;
+  const SERVER = (tag && tag.dataset.server) || window.MC_SERVER || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+  let TOKEN = window.MC_TOKEN || '';
+  try { TOKEN = TOKEN || new URLSearchParams(location.search).get('t') || ''; } catch (e) { /* 무시 */ }
 
-  function url() {
-    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
-  }
+  function url() { return SERVER; }
   function connect() {
     try { ws = new WebSocket(url()); } catch (e) { return later(); }
     ws.onopen = function () {
       retry = 1000;
       const m = mc.me();
-      ws.send(JSON.stringify({ h: [m.name, m.back] }));
+      ws.send(JSON.stringify({ h: [m.name, m.back, TOKEN] }));
       lastSent = '';
     };
     ws.onmessage = function (ev) {
       let d;
       try { d = JSON.parse(ev.data); } catch (e) { return; }
       if (d.y !== undefined) me = d.y;
+      if (d.me && mc.setMe) mc.setMe(d.me[0], d.me[1]); // 서버가 정한 내 이름 · 등 글씨
       if (d.j) d.j.forEach(function (a) { if (a[0] !== me) mc.add(a[0], a[1], a[2]); });
       if (d.l) d.l.forEach(function (id) { mc.remove(id); });
       if (d.t) d.t.forEach(function (a) { if (a[0] !== me) mc.set(a[0], a.slice(1)); });

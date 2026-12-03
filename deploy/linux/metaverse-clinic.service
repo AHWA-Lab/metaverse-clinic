@@ -1,0 +1,23 @@
+# 전용 서버(Linux) 상시 실행
+#   sudo cp deploy/linux/metaverse-clinic.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now metaverse-clinic
+# 묶음 위치가 /srv/metaverse-clinic 이 아니면 아래 두 줄을 고쳐요.
+[Unit]
+Description=Metaverse Clinic server
+After=network-online.target
+
+[Service]
+WorkingDirectory=/srv/metaverse-clinic
+ExecStart=/usr/bin/node /srv/metaverse-clinic/server/server.mjs
+Environment=PORT=8080
+Restart=always
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

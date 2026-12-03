@@ -632,7 +632,7 @@
     const role = /학생|student/i.test(raw) ? '한의대생' : /한의사|doctor|kmd|원장/i.test(raw) ? '한의사' : '';
     return { site, back: site === 'AJAD' ? 'AJ' : 'KMCA', name: role ? role + ' ' + name : name };
   })();
-  const PLAYER_NAME = IDENTITY.name;
+  let PLAYER_NAME = IDENTITY.name; // 서버판에서는 서버가 확인한 이름으로 바꿔요 (MetaClinic.setMe)
   // 진료동 (강의실 뒤 북동쪽): 진료실 1 · 2 · 3
   const CLINIC = { x0: -13, x1: 13, z0: -41, zr: -34, z1: -32.2, rooms: [[-13, -7.2], [-7.2, -1.4], [-1.4, 4.4]], ward: [4.4, 13] };
   // 접수 · 대기(대청) 뒤에서 진료동까지 이어지는 회랑
@@ -2437,7 +2437,7 @@
   }
   const BACK_GEO = { plain: backGeo(0.28, 0.33), coat: backGeo(0.305, 0.385) };
   function drawBack(vp, p) {
-    if (!p.backM || p.lie) return;
+    if (!p.backM || p.lie || p.backTex === null) return; // null = 등 글씨 없음(일반 손님)
     const g = p.backCoat ? BACK_GEO.coat : BACK_GEO.plain;
     drawTexQuads(M.mul(vp, p.backM), g.pos, g.uv, g.n, p.backTex || backTex);
   }
@@ -4057,7 +4057,7 @@
     if (REMOTES.has(id)) return;
     const p = new Person(LOOKS.player);
     p.tag = makeTag(String(name || '접속자').slice(0, 24), 'npc');
-    p.backTex = makeBackTex(back === 'AJ' ? 'AJ' : 'KMCA');
+    p.backTex = back === 'AJ' || back === 'KMCA' ? makeBackTex(back) : null;
     p.want = null;
     REMOTES.set(id, p);
     remoteList = Array.from(REMOTES.values());
@@ -4098,6 +4098,12 @@
   }
   window.MetaClinic = Object.freeze({
     me: function () { return { name: PLAYER_NAME, back: IDENTITY.back }; },
+    // 서버가 확인한 내 이름 · 등 글씨 ('AJ' · 'KMCA' · '' 없음)
+    setMe: function (name, back) {
+      PLAYER_NAME = String(name || PLAYER_NAME).slice(0, 24);
+      playerTag.textContent = PLAYER_NAME;
+      player.backTex = back === 'AJ' || back === 'KMCA' ? makeBackTex(back) : null;
+    },
     state: myState,
     add: addRemote,
     set: setRemote,
