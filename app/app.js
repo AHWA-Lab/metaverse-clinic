@@ -2386,20 +2386,22 @@
   })();
   const BACK_CANVAS = document.createElement('canvas');
   BACK_CANVAS.width = 256; BACK_CANVAS.height = 112;
-  const backTex = gl.createTexture();
-  (function () {
+  const BACK_TEX = {};
+  function makeBackTex(text) {
+    if (BACK_TEX[text]) return BACK_TEX[text];
+    const tex = gl.createTexture();
     const ctx = BACK_CANVAS.getContext('2d');
     ctx.clearRect(0, 0, 256, 112);
     const FAM = " 'Arial Rounded MT Bold', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif";
     ctx.font = '900 100px' + FAM;
-    const fs = Math.min(100, Math.floor(100 * 224 / ctx.measureText(IDENTITY.back).width));
+    const fs = Math.min(100, Math.floor(100 * 224 / ctx.measureText(text).width));
     ctx.font = '900 ' + fs + 'px' + FAM;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fbf6ea';
-    ctx.strokeText(IDENTITY.back, 128, 58);
+    ctx.strokeText(text, 128, 58);
     ctx.fillStyle = '#2f4a6b';
-    ctx.fillText(IDENTITY.back, 128, 58);
-    gl.bindTexture(gl.TEXTURE_2D, backTex);
+    ctx.fillText(text, 128, 58);
+    gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, BACK_CANVAS);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -2407,7 +2409,10 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  })();
+    BACK_TEX[text] = tex;
+    return tex;
+  }
+  const backTex = makeBackTex(IDENTITY.back);
   // 몸통(타원체) 뒤쪽 면을 따라 휜 판. 뒤에서 보면 오른쪽이 -x 예요
   function backGeo(rx, ry) {
     const rz = 0.205, W = 0.32, yc = 0.07, hh = 0.07, N = 8, pos = [], uv = [];
@@ -2434,7 +2439,7 @@
   function drawBack(vp, p) {
     if (!p.backM || p.lie) return;
     const g = p.backCoat ? BACK_GEO.coat : BACK_GEO.plain;
-    drawTexQuads(M.mul(vp, p.backM), g.pos, g.uv, g.n, backTex);
+    drawTexQuads(M.mul(vp, p.backM), g.pos, g.uv, g.n, p.backTex || backTex);
   }
   function drawTexQuads(vp, posBuf, uvBuf, n, tex) {
     gl.useProgram(PT.p);
@@ -3659,7 +3664,7 @@
   // 움직이는 것들의 부분 목록
   function dynamicParts(time) {
     const out = [];
-    [player, doctor, nurse].concat(statics).forEach(function (p) {
+    [player, doctor, nurse].concat(statics, remoteList).forEach(function (p) {
       if (p.hidden) return;
       p.parts(time).forEach(function (q) { out.push(q); });
     });
@@ -3791,6 +3796,7 @@
     });
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
     drawBack(vp, player);
+    remoteList.forEach(function (p) { drawBack(vp, p); });
     if (LECTURE_HALL && Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
     drawTexQuads(vp, SIGN_GEO.pos, SIGN_GEO.uv, SIGN_GEO.n, signTex);
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
@@ -3847,6 +3853,9 @@
       const n = bubbleOf, top = n.lie ? n.lieY + 0.7 : n.y + (n.sit ? 1.75 : 2.15);
       placeTag(bubble, vp, [n.x, top + 0.35, n.lie ? n.z - 1.5 : n.z], 1);
     } else bubble.style.opacity = '0';
+    remoteList.forEach(function (p) {
+      placeTag(p.tag, vp, [p.x, (p.lie ? p.lieY + 0.75 : p.y + (p.sit > 0.5 ? 1.7 : 2.1)), p.z], Math.hypot(p.x - player.x, p.z - player.z) < 30 ? 1 : 0);
+    });
     placeTag(playerTag, vp, [player.x, (player.lie ? player.lieY + 0.75 : player.y + (player.sit > 0.5 ? 1.7 : 2.1)), player.z], useTarget || (bubbleOf && performance.now() < bubbleUntil) ? 0.55 : 1);
     if (player.spot && player.spot.kind === 'lie' && player.lieTime > 10) {
       const hx = -Math.sin(player.yaw), hz = -Math.cos(player.yaw);
@@ -4029,6 +4038,73 @@
     Sound.hum(clamp(1 - (warm - 0.5) / 3, 0, 1));
   }
 
+  /* ---- 함께 접속 ----
+   * 로빈판은 혼자 놀아요. 맥 미니 서버판(server/)에서만 net.js 가 붙어서
+   * window.MetaClinic 으로 내 상태를 읽고, 다른 접속자를 넣고 빼요.
+   * 상태는 짧은 숫자 배열: [x, y, z, yaw, sit, lieY(누우면, 아니면 0), walk, 옷, 자세, 표시]
+   */
+  const LOOK_KEYS = ['player', 'gown', 'yoga', 'doctor'];
+  const POSE_KEYS = [null].concat(POSES.map(function (q) { return q.id; }));
+  const REMOTES = new Map();
+  let remoteList = [];
+  const r2 = (v) => Math.round(v * 100) / 100;
+  function myState() {
+    const p = player, li = LOOK_KEYS.findIndex(function (k) { return LOOKS[k] === p.look; });
+    const fl = (p.cross ? 1 : 0) | (p.pray ? 2 : 0) | (p.eyesShut ? 4 : 0) | (p.inAir ? 8 : 0);
+    return [r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.sit), p.lie ? r2(p.lieY) : 0, r2(p.walk), Math.max(0, li), Math.max(0, POSE_KEYS.indexOf(p.pose || null)), fl];
+  }
+  function addRemote(id, name, back) {
+    if (REMOTES.has(id)) return;
+    const p = new Person(LOOKS.player);
+    p.tag = makeTag(String(name || '접속자').slice(0, 24), 'npc');
+    p.backTex = makeBackTex(back === 'AJ' ? 'AJ' : 'KMCA');
+    p.want = null;
+    REMOTES.set(id, p);
+    remoteList = Array.from(REMOTES.values());
+  }
+  function removeRemote(id) {
+    const p = REMOTES.get(id);
+    if (!p) return;
+    p.tag.remove();
+    REMOTES.delete(id);
+    remoteList = Array.from(REMOTES.values());
+  }
+  function setRemote(id, st) {
+    const p = REMOTES.get(id);
+    if (!p || !Array.isArray(st) || st.length < 10) return;
+    const first = !p.want;
+    p.want = st;
+    if (first) { p.x = st[0]; p.y = st[1]; p.z = st[2]; p.yaw = st[3]; }
+  }
+  function updateRemotes(dt) {
+    const k = 1 - Math.exp(-dt * 12);
+    remoteList.forEach(function (p) {
+      const s = p.want;
+      if (!s) { p.hidden = true; return; }
+      p.hidden = false;
+      p.x = lerp(p.x, s[0], k); p.y = lerp(p.y, s[1], k); p.z = lerp(p.z, s[2], k);
+      let dy = s[3] - p.yaw;
+      dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      p.yaw += dy * k;
+      p.sit = lerp(p.sit, s[4], k);
+      p.lie = s[5] > 0; p.lieY = s[5];
+      p.walk = lerp(p.walk, s[6], k);
+      p.phase += dt * 9 * p.walk;
+      p.look = LOOKS[LOOK_KEYS[s[7]]] || LOOKS.player;
+      p.pose = POSE_KEYS[s[8]] || null;
+      p.cross = s[9] & 1 ? 1 : 0; p.pray = !!(s[9] & 2); p.eyesShut = !!(s[9] & 4);
+      p.air = lerp(p.air || 0, s[9] & 8 ? 1 : 0, k);
+    });
+  }
+  window.MetaClinic = Object.freeze({
+    me: function () { return { name: PLAYER_NAME, back: IDENTITY.back }; },
+    state: myState,
+    add: addRemote,
+    set: setRemote,
+    remove: removeRemote,
+    count: function () { return REMOTES.size; },
+  });
+
   let last = performance.now();
   let running = true;
 
@@ -4043,6 +4119,7 @@
     updateSeatNpcs();
     updateYoga(dt);
     updateReceptionist(dt);
+    updateRemotes(dt);
     updateCamera(dt);
     updateRoofs(dt);
     updateSteam(dt);
