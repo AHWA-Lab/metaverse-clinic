@@ -175,6 +175,103 @@ body {
   right: 20px;
 }
 
+/* 오른쪽 손잡이 둘레 버튼: 11시 점프 · 10시 대시 · 9시 상호작용
+   손잡이 가운데 = 오른쪽·아래에서 82px, 버튼 가운데까지 104px */
+.act-btn {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--rk-line);
+  background: color-mix(in srgb, var(--rk-paper) 70%, transparent);
+  color: var(--rk-ink);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.act-btn.is-down { background: var(--rk-accent); color: var(--rk-paper); }
+.act-jump { right: 106px; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+.act-dash { right: 144px; bottom: calc(106px + env(safe-area-inset-bottom, 0px)); }
+.act-use  { right: 158px; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+.act-emo  { right: 54px; bottom: calc(158px + env(safe-area-inset-bottom, 0px)); }
+
+/* 감정 표현 바퀴: 캐릭터 가운데에 육각으로 6칸 */
+.emote-wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.emote-wheel[hidden] { display: none; }
+.emote-wheel::before {
+  content: '';
+  position: absolute;
+  left: -132px;
+  top: -132px;
+  width: 264px;
+  height: 264px;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: color-mix(in srgb, var(--rk-paper) 35%, transparent);
+  pointer-events: none;
+}
+.emo-btn {
+  position: absolute;
+  width: 72px;
+  height: 64px;
+  margin: -32px 0 0 -36px;
+  padding: 0;
+  border: 0;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.emo-btn b { font-size: 22px; line-height: 1; font-weight: 400; }
+.emo-btn span { font-size: 11px; font-weight: 700; }
+.emo-btn:hover, .emo-btn:focus-visible { background: var(--rk-accent); color: var(--rk-paper); }
+
+/* 머리 위 물음표 · 하트 */
+.emo-fx { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 800; color: var(--rk-accent); }
+.emo-fx.is-what span { display: block; font-size: 42px; animation: emo-bob 0.9s ease-in-out infinite; }
+.emo-fx.is-love { width: 60px; height: 50px; }
+.emo-fx.is-love span { position: absolute; bottom: 0; font-size: 18px; opacity: 0; animation: emo-heart 1.6s ease-out infinite; }
+.emo-fx.is-love span:nth-child(1) { left: 6px; animation-delay: 0s; }
+.emo-fx.is-love span:nth-child(2) { left: 26px; animation-delay: 0.3s; font-size: 20px; }
+.emo-fx.is-love span:nth-child(3) { left: 44px; animation-delay: 0.6s; }
+.emo-fx.is-love span:nth-child(4) { left: 16px; animation-delay: 0.9s; font-size: 13px; }
+.emo-fx.is-love span:nth-child(5) { left: 36px; animation-delay: 1.2s; font-size: 14px; }
+@keyframes emo-bob { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-6px) rotate(8deg); } }
+@keyframes emo-heart { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-46px) scale(1.1); opacity: 0; } }
+
+/* 가방 */
+.inv-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, calc(100% - 32px));
+  padding: 16px;
+  z-index: 6;
+}
+.inv-panel[hidden] { display: none; }
+.inv-title { margin: 0 0 10px; font-size: 17px; }
+.inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.inv-slot { aspect-ratio: 1; border: 2px dashed var(--rk-line); border-radius: 10px; }
+.inv-empty { margin: 10px 0; font-size: 13px; text-align: center; opacity: 0.7; }
+.inv-close { width: 100%; }
+
 .joy-knob {
   position: absolute;
   left: 50%;

@@ -687,6 +687,17 @@
       '요가 선생 동작을 따라 해요',
       '앉은 손님에게 인사하면 자리를 비켜 줘요',
       '대문에 亞華한의원 현판을 걸었어요',
+      '휴대폰 점프 · 대시 · 사용 · 감정 버튼',
+      '명상실 지붕 위 왕 의자',
+      '별채 쉼방을 다시 지었어요',
+      '탕전실 한약 훔쳐먹기 (1분 빨라짐)',
+      '손님이 대문으로 와서 접수 · 진료 · 침 맞고 가요',
+      '자리 뺏긴 손님은 돌아다니거나 빈자리를 찾아요',
+      '대표원장이 여러 곳을 다녀요',
+      '북동쪽 정원 미로와 한가운데 골',
+      'Tab 감정 표현 여섯 가지',
+      '대시 속도선, I 가방',
+      '높은 그네 둘과 원목 흔들 그네',
       '원장실을 새로 꾸몄어요',
       '벽과 지붕 사이 틈을 메웠어요',
       '알림판 포스터를 크게 볼 수 있어요',
@@ -698,6 +709,15 @@
   POSTERS[3].lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
   const ROOFTOP = { x0: 34.2, x1: 35.8, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85, cz: -8.0 };
+  // 명상실 지붕 용마루 위 왕 의자: 서쪽 마당(정원)을 내려다봐요
+  const THRONE = { x0: 23.4, x1: 25.4, z0: -0.3, z1: 1.3, top: 7.95, cx: 24.6, cz: 0.5 };
+  // 그네: 약초밭과 별채 사이 높은 그네 둘(서서 타요), 평상 옆 2인 원목 흔들 그네. 앞뒤(z)로 흔들려요
+  const SWINGS = [
+    { x: -12.2, z: 6.6, top: 5.6, seat: 0.55, amp: 0.7, hw: 0.32, stand: true },
+    { x: -9.0, z: 6.6, top: 5.6, seat: 0.55, amp: 0.7, hw: 0.32, stand: true },
+    { x: 7.2, z: 4.6, top: 2.35, seat: 0.47, amp: 0.3, hw: 0.88, bench: true },
+  ];
+  SWINGS.forEach(function (S) { S.len = S.top - S.seat; S.a = 0; S.ph = 0; S.w = Math.sqrt(9.8 / S.len); S.th = 0; });
   // 강의실은 잠시 떼어 놓았어요. 다른 곳에 다시 붙일 때 true 로 (위치는 HALL 을 옮겨요)
   const LECTURE_HALL = false;
   // 명상실: 동쪽 채(옛 다실 · 휴게실)를 옛 강의실 자리까지 넓힌 한 칸 큰 방
@@ -711,6 +731,9 @@
   const HALL = { x0: 27.2, x1: 42.8, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
   const INDOOR = []; // 실내를 밝히는 구역 [x0, z0, x1, z1, 높이]
   const HEATERS = []; // 적외선 온열기 { x, y, z, on }
+  const HERBS = []; // 탕전실 탕약기 (훔쳐먹기) { box }
+  // 담장 안 북동쪽(진료동 · 치료실 동쪽, 명상실 북쪽) 정원 미로. 한가운데 골
+  const MAZE = { x0: 22, z0: -46, nx: 11, nz: 17, s: 2, gx: 33, gz: -29 };
   const POND = { x0: -18, x1: 18, z0: -46, z1: -26 }; // 누각 연못
   const PAV = { x0: -8, x1: 8, z0: -40, z1: -30, base: 0.6, up: 3.25, top: 7.2 }; // 누각
 
@@ -1152,6 +1175,7 @@
       boxUp(b, -22.1, -21.2, z - 0.45, z + 0.45, FLOOR, FLOOR + 0.65, C.brick, 0.06);
       boxUp(b, -21.22, -21.18, z - 0.18, z + 0.18, FLOOR + 0.1, FLOOR + 0.35, C.fire);
       addBlock(-22.15, -21.15, z - 0.5, z + 0.5);
+      HERBS.push({ box: [-22.15, -21.15, FLOOR, FLOOR + 1.3, z - 0.5, z + 0.5] });
       ball(b, -21.65, FLOOR + 0.92, z, 0.6, 0.55, 0.6, C.clay);
       cyl(b, -21.65, FLOOR + 1.2, z, 0.16, 0.08, shade(C.clay, 0.85));
       steamSources.push([-21.65, FLOOR + 1.28, z]);
@@ -1161,6 +1185,7 @@
       cyl(b, -21.7, FLOOR + 1.4, z, 0.25, 0.2, shade(C.steel, 0.9));
       box(b, -21.28, FLOOR + 0.9, z, 0.02, 0.2, 0.3, C.dark);
       addBlock(-22.15, -21.25, z - 0.45, z + 0.45);
+      HERBS.push({ box: [-22.15, -21.25, FLOOR, FLOOR + 1.6, z - 0.45, z + 0.45] });
       steamSources.push([-21.7, FLOOR + 1.55, z]);
     });
     boxUp(b, -19.6, -18.7, -7.5, -6.0, FLOOR + 0.8, FLOOR + 0.86, C.woodLight);
@@ -1222,8 +1247,67 @@
     boxUp(b, MED.x1 - 0.1, MED.x1 - 0.04, -5.0, 5.0, FLOOR + 0.3, FLOOR + 2.6, C.woodDark);
     boxUp(b, MED.x1 - 0.12, MED.x1 - 0.1, -4.9, 4.9, FLOOR + 0.4, FLOOR + 2.5, [0.78, 0.86, 0.9]);
     [[31.0, -7.0], [41.4, -7.0], [41.4, 8.0]].forEach(function (q) { pot(b, q[0], FLOOR, q[1], 1.0); });
+    // 명상실 지붕 위 왕 의자 (지붕과 같이 흐려지게 지붕 묶음에 넣어요)
+    (function () {
+      const R = THRONE, rb = ROOFS.find(function (o) { return o.name === 'east'; }).batch;
+      boxUp(rb, R.x0, R.x1, R.z0, R.z1, R.top - 0.32, R.top, C.woodLight);
+      [[R.x0 + 0.08, R.z0 + 0.08], [R.x1 - 0.08, R.z0 + 0.08], [R.x0 + 0.08, R.z1 - 0.08], [R.x1 - 0.08, R.z1 - 0.08]].forEach(function (q) {
+        boxUp(rb, q[0] - 0.06, q[0] + 0.06, q[1] - 0.06, q[1] + 0.06, R.top - 0.9, R.top - 0.32, C.woodDark);
+      });
+      addFloor(R.x0, R.x1, R.z0, R.z1, R.top, true);
+      // 용마루를 따라 올라서는 디딤판 (서 · 동)
+      [[R.x0 - 0.45, R.x0], [R.x1, R.x1 + 0.45]].forEach(function (q) {
+        boxUp(rb, q[0], q[1], R.cz - 0.4, R.cz + 0.4, R.top - 0.5, R.top - 0.19, C.woodDark);
+        addFloor(q[0], q[1], R.cz - 0.4, R.cz + 0.4, R.top - 0.19, true);
+      });
+      // 왕 의자: 붉은 방석 · 높은 등받이 · 팔걸이 · 금빛 장식, 앞(서쪽)을 봐요
+      const m = M.chain(M.T(R.cx, R.top, R.cz), M.RY(-Math.PI / 2));
+      const part = (cx, cy, cz, sx, sy, sz, color) => rb.add(GEO.rounded, M.chain(m, M.T(cx, cy, cz), M.S(sx, sy, sz)), color);
+      part(0, 0.06, 0, 1.0, 0.12, 0.9, C.brass);                 // 받침
+      part(0, 0.3, 0, 0.78, 0.36, 0.7, C.woodDark);               // 몸통
+      part(0, 0.52, 0.03, 0.68, 0.1, 0.6, C.cushion);             // 방석
+      part(0, 1.05, -0.3, 0.8, 1.15, 0.12, C.woodDark);           // 등받이
+      part(0, 1.0, -0.24, 0.56, 0.85, 0.03, C.cushion);           // 등받이 천
+      part(0, 1.68, -0.3, 0.96, 0.14, 0.16, C.brass);             // 등받이 꼭대기
+      part(0, 1.82, -0.3, 0.22, 0.2, 0.1, C.brass);
+      [-1, 1].forEach(function (sd) {
+        part(sd * 0.4, 0.7, 0.02, 0.1, 0.12, 0.66, C.brass);      // 팔걸이
+        part(sd * 0.4, 0.58, 0.3, 0.1, 0.22, 0.1, C.woodDark);
+        part(sd * 0.4, 1.6, -0.3, 0.12, 0.2, 0.14, C.brass);      // 등받이 귀
+      });
+      addBlock(R.cx - 0.35, R.cx + 0.35, R.cz - 0.45, R.cz + 0.45, R.top, R.top + 0.55);
+    })();
     [33.0, 37.4].forEach(function (x) { lamp(x, WALL_TOP - 0.3, -2.6, 0.9); lamp(x, WALL_TOP - 0.3, 3.4, 0.9); });
     INDOOR.push([MED.x0, MED.z0, MED.x1, MED.z1, WALL_TOP]);
+    /* ==== 별채: 쉼방 (마당 서남쪽) ==== */
+    const AF = ANNEX_FLOOR, AT = ANNEX_TOP;
+    boxUp(b, -15, -7.4, 10.6, 16.6, 0, 0.45, C.stone, 0.03);
+    addFloor(-15, -7.4, 10.6, 16.6, 0.45);
+    addFloor(-14.7, -7.7, 10.9, 16.3, AF);
+    boxUp(b, -14.7, -7.7, 10.9, 16.3, 0.45, AF, C.maru);
+    planks(-14.7, -7.7, 10.9, 16.3, AF, false);
+    boxUp(b, -13.6, -8.4, 11.8, 15.4, AF, AF + 0.015, C.jangpan);
+    wallX(b, 11.8, -13.6, -8.4, AF, AT, { lattice: true, gaps: [[-11.7, -10.3]] });
+    wallX(b, 15.4, -13.6, -8.4, AF, AT);
+    wallZ(b, -8.4, 11.8, 15.4, AF, AT, { lattice: true, gaps: [[13.0, 14.2]] });
+    wallZ(b, -13.6, 11.8, 15.4, AF, AT, { lattice: true });
+    [[-14.6, 11.0], [-12.7, 11.0], [-9.3, 11.0], [-7.8, 11.0], [-14.6, 16.2], [-7.8, 16.2], [-7.8, 12.6], [-7.8, 14.6]].forEach(function (p) { post(p[0], p[1], 0.45, AT); });
+    stepUp(-11.8, -10.2, 10.0, 10.6, 0.25);
+    stepUp(-7.4, -6.8, 13.0, 14.4, 0.25);
+    // 요 두 채와 베개
+    [-9.4, -11.0].forEach(function (x) {
+      boxUp(b, x - 0.45, x + 0.45, 12.7, 14.9, AF, AF + 0.06, C.yo);
+      boxUp(b, x - 0.3, x + 0.3, 14.5, 14.85, AF + 0.06, AF + 0.14, C.linen);
+    });
+    round(-12.7, AF, 13.6);
+    chair(-12.7, AF, 12.7, 0);
+    chair(-12.7, AF, 14.5, Math.PI);
+    lamp(-11.0, AT - 0.3, 13.6);
+    hyunpan(b, '별채 · 쉼방', -11.0, AT - 0.26, 11.8 - 0.12, '-z', 1.5);
+    const annexRoof = ROOF('annex', -15.4, -7.0, 10.2, 17.0);
+    addRoof(annexRoof, { axis: 'x', cx: -11.2, cz: 13.6, W: 8.6, D: 7.0, H: 2.2, base: AT + 0.05, lift: 0.45 });
+    INDOOR.push([-14.7, 10.9, -7.7, 16.3, AT]);
+
     /* ==== 강의실 (동쪽 큰 건물, 지금은 떼어 놓음) ==== */
     if (LECTURE_HALL) {
     const H = HALL;
@@ -1456,6 +1540,37 @@
         if (rand() < 0.4) ball(b, x, 0.5, z, 0.09, 0.08, 0.09, r % 2 ? C.white : C.flowerPurple);
       }
     }
+    // 그네 틀
+    SWINGS.forEach(function (S) {
+      const leg = (x, z0, z1, h, w, color) => { // z0(땅) 에서 z1(꼭대기) 로 기운 다리
+        const dz = z1 - z0, L = Math.hypot(dz, h), ang = Math.atan2(dz, h);
+        b.add(GEO.rounded, M.chain(M.T(x, h / 2, (z0 + z1) / 2), M.RX(ang), M.S(w, L, w)), color);
+        addBlock(x - w / 2 - 0.05, x + w / 2 + 0.05, z0 - 0.15, z0 + 0.15, null, 0.6);
+      };
+      if (S.stand) {
+        // 높은 그네: 굵은 기둥 둘과 가로대, 앞뒤 버팀 다리
+        [-1, 1].forEach(function (sd) {
+          const x = S.x + sd * 1.05;
+          roundedUp(b, x - 0.12, x + 0.12, S.z - 0.12, S.z + 0.12, 0, S.top + 0.35, C.woodDark);
+          addBlock(x - 0.16, x + 0.16, S.z - 0.16, S.z + 0.16);
+          leg(x, S.z - 1.4, S.z, S.top * 0.62, 0.12, C.wood);
+          leg(x, S.z + 1.4, S.z, S.top * 0.62, 0.12, C.wood);
+        });
+        roundedUp(b, S.x - 1.3, S.x + 1.3, S.z - 0.1, S.z + 0.1, S.top - 0.1, S.top + 0.1, C.woodDark);
+      } else {
+        // 원목 흔들 그네: 양 끝 A자 다리, 가로대, 작은 지붕
+        [-1, 1].forEach(function (sd) {
+          const x = S.x + sd * 1.15;
+          leg(x, S.z - 0.75, S.z, S.top, 0.12, C.woodDark);
+          leg(x, S.z + 0.75, S.z, S.top, 0.12, C.woodDark);
+          roundedUp(b, x - 0.05, x + 0.05, S.z - 0.5, S.z + 0.5, 0.75, 0.83, C.wood);
+        });
+        roundedUp(b, S.x - 1.3, S.x + 1.3, S.z - 0.08, S.z + 0.08, S.top - 0.08, S.top + 0.08, C.woodDark);
+        [-1, 1].forEach(function (sd) {
+          b.add(GEO.rounded, M.chain(M.T(S.x, S.top + 0.28, S.z + sd * 0.42), M.RX(sd * 0.45), M.S(2.75, 0.05, 0.95)), C.woodLight);
+        });
+      }
+    });
     // 연못과 돌 의자 (마당 동남쪽)
     boxUp(b, 6.0, 13.0, 11.0, 15.4, 0, 0.04, C.water);
     for (let i = 0; i < 46; i++) {
@@ -1478,6 +1593,77 @@
     pine(b, 51, -6, 1.4);
     pine(b, -6, -28, 1.2);
     pine(b, 20, -28, 1.3);
+
+    /* ==== 정원 미로 (북동쪽) ==== */
+    (function () {
+      const Z = MAZE, NX = Z.nx, NZ = Z.nz, S = Z.s, T = 0.5, HH = 1.9;
+      // 늘 같은 미로가 나오게 따로 씨앗을 둬요 (다른 접속자와 같은 모양)
+      let seed = 20261203;
+      const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const hW = [], vW = []; // hW[j][i]: 줄 j 위쪽 가로 벽, vW[j][i]: 칸 i 왼쪽 세로 벽
+      for (let j = 0; j <= NZ; j++) { hW.push([]); for (let i = 0; i < NX; i++) hW[j].push(true); }
+      for (let j = 0; j < NZ; j++) { vW.push([]); for (let i = 0; i <= NX; i++) vW[j].push(true); }
+      const seen = new Uint8Array(NX * NZ), stack = [[Math.floor(NX / 2), NZ - 1]];
+      seen[(NZ - 1) * NX + Math.floor(NX / 2)] = 1;
+      while (stack.length) {
+        const c = stack[stack.length - 1], i = c[0], j = c[1];
+        const nb = [[i, j - 1, 'n'], [i, j + 1, 's'], [i - 1, j, 'w'], [i + 1, j, 'e']].filter(function (q) {
+          return q[0] >= 0 && q[1] >= 0 && q[0] < NX && q[1] < NZ && !seen[q[1] * NX + q[0]];
+        });
+        if (!nb.length) { stack.pop(); continue; }
+        const q = nb[Math.floor(rnd() * nb.length)];
+        if (q[2] === 'n') hW[j][i] = false; else if (q[2] === 's') hW[j + 1][i] = false;
+        else if (q[2] === 'w') vW[j][i] = false; else vW[j][i + 1] = false;
+        seen[q[1] * NX + q[0]] = 1;
+        stack.push([q[0], q[1]]);
+      }
+      // 한가운데 3 x 3 칸은 트인 마당 (골)
+      const ci = Math.floor(NX / 2), cj = Math.floor(NZ / 2);
+      for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+        if (j > cj - 1) hW[j][i] = false;
+        if (i > ci - 1) vW[j][i] = false;
+      }
+      // 들어가는 곳: 남쪽 가운데 (명상실 쪽)
+      hW[NZ][ci] = false;
+      const hedge = (x0, x1, z0, z1) => {
+        roundedUp(b, x0, x1, z0, z1, 0, HH - 0.25, C.pine, 0.05);
+        roundedUp(b, x0 + 0.04, x1 - 0.04, z0 + 0.04, z1 - 0.04, HH - 0.3, HH, C.leaf, 0.06);
+        addBlock(x0, x1, z0, z1, null, HH);
+      };
+      // 이어진 벽은 한 덩어리로 합쳐요
+      for (let j = 0; j <= NZ; j++) {
+        let a = -1;
+        for (let i = 0; i <= NX; i++) {
+          const on = i < NX && hW[j][i];
+          if (on && a < 0) a = i;
+          if (!on && a >= 0) { const z = Z.z0 + j * S; hedge(Z.x0 + a * S - T / 2, Z.x0 + i * S + T / 2, z - T / 2, z + T / 2); a = -1; }
+        }
+      }
+      for (let i = 0; i <= NX; i++) {
+        let a = -1;
+        for (let j = 0; j <= NZ; j++) {
+          const on = j < NZ && vW[j][i];
+          if (on && a < 0) a = j;
+          if (!on && a >= 0) { const x = Z.x0 + i * S; hedge(x - T / 2, x + T / 2, Z.z0 + a * S - T / 2, Z.z0 + j * S + T / 2); a = -1; }
+        }
+      }
+      // 입구 나무 문틀과 현판
+      const ex = Z.x0 + (ci + 0.5) * S, ez = Z.z0 + NZ * S;
+      [-1, 1].forEach(function (sd) {
+        boxUp(b, ex + sd * 0.85 - 0.09, ex + sd * 0.85 + 0.09, ez - 0.09, ez + 0.09, 0, 2.7, C.woodDark);
+        addBlock(ex + sd * 0.85 - 0.12, ex + sd * 0.85 + 0.12, ez - 0.12, ez + 0.12);
+      });
+      boxUp(b, ex - 1.1, ex + 1.1, ez - 0.12, ez + 0.12, 2.55, 2.75, C.wood);
+      hyunpan(b, '정원 미로', ex, 2.3, ez + 0.12, '+z', 1.4);
+      // 골: 돌 바닥, 받침돌 위 금빛 구슬과 깃발
+      const gx = Z.gx, gz = Z.gz;
+      cyl(b, gx, 0.03, gz, 1.5, 0.06, C.stone, 0.05);
+      cyl(b, gx, 0.45, gz, 0.32, 0.8, C.stoneDark);
+      ball(b, gx, 1.05, gz, 0.5, 0.5, 0.5, C.brass);
+      boxUp(b, gx + 0.5 - 0.03, gx + 0.5 + 0.03, gz - 0.03, gz + 0.03, 0, 2.6, C.woodDark);
+      boxUp(b, gx + 0.53, gx + 1.25, gz - 0.02, gz + 0.02, 2.05, 2.5, C.cushion);
+      addBlock(gx - 0.35, gx + 0.35, gz - 0.35, gz + 0.35, null, 1.3);
+    })();
     // 남쪽 화단
     [[FENCE.x0 + 0.6, -4.0], [4.0, FENCE.x1 - 0.6]].forEach(function (s) {
       boxUp(b, s[0], s[1], 17.4, 18.4, 0, 0.18, C.soil);
@@ -1581,6 +1767,15 @@
     { id: 'side', label: '옆구리 늘이기', stand: true, tilt: 0.32, arms: [0, -2.9], armZ: [0.12, -0.3], legs: [{ z: 0.15 }, { z: 0.15 }] },
     { id: 'lotus', label: '연꽃 자세', cross: true, pray: true },
   ];
+  // 감정 표현 (Tab): 우상단부터 시계 방향
+  const EMOTES = [
+    { id: 1, label: '인사', icon: '👋', dur: 2.4 },
+    { id: 2, label: '좋아요', icon: '⭕', dur: 2.4 },
+    { id: 3, label: '아니요', icon: '❌', dur: 2.4 },
+    { id: 4, label: '메롱', icon: '😛', dur: 2.2 },
+    { id: 5, label: '갸웃', icon: '❓', dur: 2.6 },
+    { id: 6, label: '부끄', icon: '💗', dur: 3.0 },
+  ];
   const POSE_BY = {};
   POSES.forEach(function (q) { POSE_BY[q.id] = q; });
 
@@ -1613,6 +1808,13 @@
     const bob = this.lie ? 0 : Math.abs(Math.sin(this.phase)) * 0.04 * this.walk;
     const hip = M.chain(root, M.T(0, 0.62 + bob, 0));
     const breath = 1 + Math.sin(time * 1.6) * 0.015;
+    let em = 0, ef = 0; // 감정 번호, 세기 0~1
+    if (this.emote) {
+      const age = (performance.now() - this.emoteT) / 1000, d = EMOTES[this.emote - 1].dur;
+      if (age > d) this.emote = 0;
+      else { em = this.emote; ef = clamp(Math.min(age * 5, (d - age) * 4), 0, 1); }
+    }
+    if (this.lie) em = 0;
 
     const oval = (frame, x, y, z, w, h, d, color, geo = GEO.soft) => {
       out.push([geo, M.chain(frame, M.T(x, y, z), M.S(w, h, d)), color]);
@@ -1654,11 +1856,32 @@
       if ((P && P.pray) || (this.pray && this.sit > 0.5 && !P)) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0.08), M.RX(-1.3), M.RZ(-s * 1.0)); // 합장
       else if (P && P.arms) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(P.arms[(s + 1) / 2]), M.RZ(s * P.armZ[(s + 1) / 2]));
       else arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(a), M.RZ(s * 0.12));
+      if (em && ef > 0) {
+        let tx = null, tz = 0;
+        if (em === 1 && s < 0) { tx = -0.25; tz = s * (2.65 + Math.sin(time * 13) * 0.35); } // 오른손 흔들기
+        else if (em === 2) { tx = -0.12; tz = s * 2.4; }                                      // 양팔 위로 O
+        else if (em === 3) { tx = -1.85; tz = -s * 0.78; }                                    // 팔 엇갈려 X
+        else if (em === 6) { tx = -1.25; tz = -s * 0.45; }                                    // 손 모으기
+        if (tx != null) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(lerp(a, tx, ef)), M.RZ(lerp(s * 0.12, tz, ef)));
+        if (em === 2) { // 팔꿈치를 굽혀 머리 위에서 손끝을 모아요
+          oval(arm, 0, -0.22, 0, 0.18, 0.5, 0.18, L.sleeve || L.top);
+          const fore = M.chain(arm, M.T(0, -0.45, 0), M.RZ(s * 1.58 * ef));
+          oval(fore, 0, -0.36, 0, 0.16, 0.76, 0.16, L.sleeve || L.top);
+          oval(fore, 0, -0.73, 0, 0.16, 0.17, 0.16, SKIN, GEO.detail);
+          return;
+        }
+      }
       oval(arm, 0, -0.12, 0, 0.18, 0.35, 0.18, L.sleeve || L.top);
       oval(arm, 0, -0.29, 0, 0.15, 0.16, 0.15, SKIN, GEO.detail);
     }, this);
 
-    const head = M.chain(hip, M.T(0, 0.80, this.lie ? 0.11 : 0));
+    let hx = 0, hy = 0, hz = 0;
+    if (em === 2) hx = Math.sin(time * 9) * 0.2 * ef;                 // 끄덕
+    else if (em === 3) hy = Math.sin(time * 11) * 0.4 * ef;           // 도리도리
+    else if (em === 4) hz = Math.sin(time * 6) * 0.12 * ef;
+    else if (em === 5) hz = 0.35 * ef;                                // 갸웃
+    else if (em === 6) { hx = 0.18 * ef; hz = Math.sin(time * 3) * 0.08 * ef; }
+    const head = M.chain(hip, M.T(0, 0.80, this.lie ? 0.11 : 0), M.RY(hy), M.RX(hx), M.RZ(hz));
     oval(head, 0, 0, 0, 0.75, 0.69, 0.65, SKIN);
     oval(head, 0, 0.11, -0.08, 0.78, 0.57, 0.65, L.hair);
     oval(head, -0.12, 0.19, 0.19, 0.46, 0.23, 0.31, L.hair);
@@ -1667,11 +1890,14 @@
     if (L.cap) oval(head, 0, 0.32, -0.01, 0.64, 0.17, 0.60, L.cap);
     [-1, 1].forEach(function (side) {
       oval(head, side * 0.33, -0.025, 0.018, 0.18, 0.31, 0.28, L.hair);
-      oval(head, side * 0.14, -0.02, 0.298, 0.063, this.eyesShut ? 0.018 : 0.091, 0.033, C.dark, GEO.detail);
-      if (!this.eyesShut) oval(head, side * 0.14 - 0.009, 0.002, 0.313, 0.019, 0.020, 0.012, C.white, GEO.detail);
-      oval(head, side * 0.235, -0.105, 0.232, 0.125, 0.054, 0.053, C.blush, GEO.detail);
+      const shut = this.eyesShut || (ef > 0.5 && ((em === 4 && side < 0) || em === 6));
+      oval(head, side * 0.14, -0.02, 0.298, 0.063, shut ? 0.018 : 0.091, 0.033, C.dark, GEO.detail);
+      if (!shut) oval(head, side * 0.14 - 0.009, 0.002, 0.313, 0.019, 0.020, 0.012, C.white, GEO.detail);
+      const bl = em === 6 ? ef : 0;
+      oval(head, side * 0.235, -0.105, 0.232, 0.125 * (1 + bl * 0.5), 0.054 * (1 + bl * 0.8), 0.053, bl ? [lerp(C.blush[0], 1.0, bl), lerp(C.blush[1], 0.42, bl), lerp(C.blush[2], 0.45, bl)] : C.blush, GEO.detail);
     }, this);
     oval(head, 0, -0.105, 0.308, 0.048, 0.028, 0.025, [0.46, 0.22, 0.20], GEO.detail);
+    if (em === 4) oval(head, 0.01, -0.15, 0.3, 0.085, 0.09 * ef, 0.07, [0.95, 0.45, 0.52], GEO.detail); // 메롱
     return out;
   };
 
@@ -1721,12 +1947,13 @@
     this.speed = speed;
     this.x = path[0][0];
     this.z = path[0][1];
-    this.y = heightAt(this.x, this.z);
+    this.y = heightAt(this.x, this.z, null, true);
     this.action = path[0][4] || '';
     if (path[0][3] != null) this.yaw = path[0][3];
   }
   Npc.prototype = Object.create(Person.prototype);
   Npc.prototype.update = function (dt) {
+    if (this.plan) { this.updatePlan(dt); return; }
     const p = this.path[this.i];
     const k = 1 - Math.exp(-dt * 6);
     if (this.wait > 0) {
@@ -1735,7 +1962,7 @@
       if (p[3] != null) this.yaw = angleLerp(this.yaw, p[3], k);
       this.sit = lerp(this.sit, this.action === 'sit' ? 1 : 0, k);
       this.work = lerp(this.work, this.action === 'work' ? 1 : 0, k);
-      this.y = lerp(this.y, heightAt(this.x, this.z) + this.sit * 0.18, k);
+      this.y = lerp(this.y, standAt(this.x, this.z, this.y - this.sit * 0.18) + this.sit * 0.18, k);
       return;
     }
     // 일어나고 나서 걸어요
@@ -1760,7 +1987,60 @@
     }
     this.walk = lerp(this.walk, 1, k);
     this.phase += dt * this.speed * 5.2;
-    this.y = lerp(this.y, heightAt(this.x, this.z), 1 - Math.exp(-dt * 14));
+    // 벽 · 가구 윗면은 건너뛰고, 계단처럼 낮은 턱만 올라서요
+    this.y = lerp(this.y, standAt(this.x, this.z, this.y), 1 - Math.exp(-dt * 14));
+  };
+
+  // 할 일을 골라(plan) 길찾기로 걸어가요. task = { x, z, yaw, action, wait, spot }
+  Npc.prototype.updatePlan = function (dt) {
+    const k = 1 - Math.exp(-dt * 6), t = this.task;
+    if (this.wait > 0) {
+      this.wait -= dt;
+      this.walk = lerp(this.walk, 0, k);
+      if (this.action === 'lie') {
+        this.lie = true; this.home = true; this.eyesShut = this.wait < 9;
+        this.x = t.spot.x; this.z = t.spot.z; this.yaw = t.spot.yaw; this.lieY = t.spot.top + 0.14;
+        return;
+      }
+      if (t && t.yaw != null) this.yaw = angleLerp(this.yaw, t.yaw, k);
+      this.sit = lerp(this.sit, this.action === 'sit' ? 1 : 0, k);
+      this.work = lerp(this.work, this.action === 'work' ? 1 : 0, k);
+      this.y = lerp(this.y, standAt(this.x, this.z, this.y - this.sit * 0.18) + this.sit * 0.18, k);
+      return;
+    }
+    if (this.lie) {
+      this.lie = false; this.home = false; this.eyesShut = false; this.action = '';
+      if (t.spot.occ === this) t.spot.occ = null;
+      this.x = t.spot.a[0]; this.z = t.spot.a[1]; this.y = heightAt(this.x, this.z, null, true);
+    }
+    if (this.sit > 0.05 || this.work > 0.05) {
+      this.sit = lerp(this.sit, 0, k);
+      this.work = lerp(this.work, 0, k);
+      return;
+    }
+    if (!this.route) {
+      this.task = this.plan();
+      this.route = NAV.find(this.x, this.z, this.task.x, this.task.z) || [[this.task.x, this.task.z]];
+    }
+    const q = this.route[0];
+    if (q) {
+      const dx = q[0] - this.x, dz = q[1] - this.z, d = Math.hypot(dx, dz), step = this.speed * dt;
+      if (d <= step) { this.x = q[0]; this.z = q[1]; this.route.shift(); }
+      else {
+        this.x += (dx / d) * step; this.z += (dz / d) * step;
+        this.yaw = angleLerp(this.yaw, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10));
+      }
+      this.walk = lerp(this.walk, 1, k);
+      this.phase += dt * this.speed * 5.2;
+      this.y = lerp(this.y, standAt(this.x, this.z, this.y), 1 - Math.exp(-dt * 14));
+    }
+    if (!this.route.length) {
+      const tk = this.task;
+      this.route = null;
+      if (tk.action === 'lie' && (tk.spot.occ && tk.spot.occ !== this || player.spot === tk.spot)) { this.wait = 0; this.action = ''; return; }
+      if (tk.action === 'lie') tk.spot.occ = this;
+      this.wait = tk.wait; this.action = tk.action || '';
+    }
   };
 
   /* ======================================================================
@@ -1776,6 +2056,7 @@
     document.getElementById('nogl').hidden = false;
     document.getElementById('joy').hidden = true;
     document.getElementById('lookJoy').hidden = true;
+    document.getElementById('actPad').hidden = true;
     document.getElementById('hint').hidden = true;
     return;
   }
@@ -1997,7 +2278,16 @@
         const p0 = P(a + 0.02), p1 = P(c - 0.02), pm = P((a + c) / 2);
         const r0 = roofAt(p0[0], p0[1]), r1 = roofAt(p1[0], p1[1]), rm = roofAt(pm[0], pm[1]);
         if (r0 < 0 || r1 < 0 || rm < 0) continue;
-        const top = Math.min(r0, r1, rm) - 0.03;
+        // 지붕이 기운 쪽 겉면(두께 + 나무띠)이 튀어나오지 않게 양쪽 겉면 높이도 봐요
+        let top = Math.min(r0, r1, rm);
+        [a, (a + c) / 2, c].forEach(function (u) {
+          [-1, 1].forEach(function (sd) {
+            const q = P(u), off = sd * (t + 0.04);
+            const r = w.axis === 'x' ? roofAt(q[0], q[1] + off) : roofAt(q[0] + off, q[1]);
+            if (r >= 0) top = Math.min(top, r);
+          });
+        });
+        top -= 0.04;
         if (top - w.y1 < 0.05 || top - w.y1 > 4.5) continue;
         if (w.axis === 'x') {
           boxUp(WORLD, a, c, w.at - t, w.at + t, w.y1 - 0.01, top, C.plaster);
@@ -2541,6 +2831,7 @@
   }
 
   const doctor = new Npc(LOOKS.doctor, DOCTOR_PATH, '대표한의사', 1.15);
+  doctor.task = { x: -13.2, z: -19.75, yaw: 0, action: 'sit', wait: 9 };
   const nurse = new Npc(LOOKS.nurse, NURSE_PATH, '간호조무사', 1.3);
   nurse.i = 0;
 
@@ -2604,6 +2895,14 @@
   ];
   // 강의동 지붕 위 의자: 앉으면 강의동 왼쪽(서쪽 마당)을 봐요
   if (LECTURE_HALL) SPOTS.push({ kind: 'sit', x: ROOFTOP.cx, z: ROOFTOP.cz, yaw: -Math.PI / 2, top: ROOFTOP.top + 0.48, a: [ROOFTOP.cx, ROOFTOP.z1 - 0.45] });
+  // 명상실 지붕 위 왕 의자: 앉으면 서쪽 마당(정원)을 봐요
+  SPOTS.push({ kind: 'sit', x: THRONE.cx, z: THRONE.cz, yaw: -Math.PI / 2, top: THRONE.top + 0.56, a: [THRONE.x0 + 0.4, THRONE.cz] });
+  // 그네 자리 (흔들리면 자리가 따라 움직여요)
+  SWINGS.forEach(function (S) {
+    (S.bench ? [-0.45, 0.45] : [0]).forEach(function (ox) {
+      SPOTS.push({ kind: 'sit', swing: S, ox, ride: S.stand ? 'stand' : 'sit', x: S.x + ox, z: S.z, yaw: 0, top: S.seat, a: [S.x + ox, S.z + (S.stand ? 1.1 : 0.95)] });
+    });
+  });
   // 명상실 방석: 북쪽(병풍)을 보고 책상다리, 눈을 감아요. 줄마다 무릎에 손 · 합장
   CUSHIONS.forEach(function (c, i) {
     SPOTS.push({ kind: 'sit', x: c[0], z: c[1], yaw: Math.PI, top: FLOOR + 0.1, a: [c[0] + 0.75, c[1]], floor: true, med: true, pray: i % 2 === 1 });
@@ -2644,51 +2943,239 @@
     }
   });
 
-  /* ---- 자리 차지한 NPC: 인사하면 일어나 비켜 주고, 아무도 안 앉으면 잠시 뒤 돌아와요 ---- */
-  const AWAY_MS = 8000;
+  /* ---- 자리 차지한 NPC ----
+   * 인사하면 일어나 비켜 줘요. 아무도 안 앉으면 잠시 뒤 돌아오고,
+   * 내가 그 자리를 뺏으면 잠깐 서 있다가 주변을 돌아다니거나 빈자리를 찾아 앉아요.
+   * mode: home(앉음 · 누움) · stand(비켜 섬) · walk(걸어감) · idle(서서 쉼) */
+  const AWAY_S = 8, STOLEN_S = 2.5;
+  // 자리 무리: 같은 무리 안에서 빈자리를 찾아요
+  SPOTS.forEach(function (sp) {
+    if (sp.swing) return;
+    if (sp.med) sp.group = 'med';
+    else if (sp.yoga) sp.group = sp.teacher ? 'teacher' : 'yoga';
+    else if (sp.kind === 'lie' && sp.x > 5 && sp.x < 16 && sp.z > -20 && sp.z < -14) sp.group = 'bed';  // 치료실 침상
+    else if (sp.kind === 'sit' && Math.abs(sp.x) < 4.5 && sp.z > -17 && sp.z < -14) sp.group = 'wait'; // 대기 의자
+    else if (sp.kind === 'sit' && Math.abs(sp.x + 13.2) < 0.05 && Math.abs(sp.z + 18.05) < 0.05) sp.group = 'consult'; // 원장실 손님 의자
+    else if (sp.kind === 'sit' && (sp.z > 0.5 && sp.z < 17) && sp.top < 2) sp.group = 'rest'; // 별채 · 평상 · 연못 의자
+  });
+  const playerNear = (sp, r) => Math.hypot(player.x - sp.x, player.z - sp.z) < r;
+  const spotStolen = (sp) => player.spot === sp;
+  const spotBusy = (sp) => spotStolen(sp) || goalSpot === sp || playerNear(sp, 0.6);
+  const spotFree = (sp, p) => (!sp.occ || sp.occ === p) && !spotBusy(sp) && !(doctor.task && doctor.task.spot === sp);
+  function stayTime(p) {
+    if (p.flow) return { wait: rr(10, 18), consult: rr(8, 12), bed: rr(20, 34) }[FLOW[p.step]] || 10;
+    return p.roam ? rr(30, 70) : Infinity;
+  }
   function homeNpc(p) {
     const sp = p.seat;
-    p.home = true; p.walk = 0; p.pose = null;
+    p.home = true; p.mode = 'home'; p.walk = 0; p.pose = null; p.route = null; p.goal = null;
     p.x = sp.x; p.z = sp.z; p.yaw = sp.yaw;
     if (sp.kind === 'lie') { p.lie = true; p.sit = 0; p.lieY = sp.top + 0.14; p.eyesShut = true; }
     else { p.lie = false; p.sit = 1; p.y = sp.top - 0.3; p.cross = sp.floor ? 1 : 0; p.pray = !!sp.pray; p.eyesShut = !!sp.med; }
   }
-  function seatNpc(look, sp) {
+  function standClear(p) {
+    p.home = false; p.lie = false; p.sit = 0; p.cross = 0; p.pray = false; p.pose = null; p.eyesShut = false;
+  }
+  function seatNpc(look, sp, opt) {
     const p = new Person(look);
-    p.seat = sp; sp.occ = p;
+    p.seat = sp; sp.occ = p; p.homeSeat = sp; p.speed = rr(1.0, 1.3);
+    if (opt) Object.assign(p, opt);
     homeNpc(p);
+    p.timer = opt && opt.timer != null ? opt.timer : stayTime(p);
     statics.push(p);
     return p;
   }
   function vacate(p) {
     const sp = p.seat;
-    p.home = false; p.awayAt = performance.now();
-    p.lie = false; p.sit = 0; p.cross = 0; p.pray = false; p.pose = null; p.eyesShut = false;
+    standClear(p);
+    p.mode = 'stand'; p.timer = AWAY_S; p.stolenT = 0;
     // 다가서는 곳 옆으로 한 걸음 비켜 서요
     const dx = sp.a[0] - sp.x, dz = sp.a[1] - sp.z, l = Math.hypot(dx, dz) || 1;
     p.x = sp.a[0] - dz / l * 0.7; p.z = sp.a[1] + dx / l * 0.7;
-    p.y = heightAt(p.x, p.z);
+    p.y = heightAt(p.x, p.z, null, true);
     p.yaw = Math.atan2(sp.x - p.x, sp.z - p.z);
   }
-  function updateSeatNpcs() {
-    const now = performance.now();
-    statics.forEach(function (p) {
-      if (!p.seat || p.home) return;
+  // 자리에서 일어나 다가서는 곳에 서요 (스스로 일어날 때)
+  function leaveSeat(p) {
+    const sp = p.seat;
+    if (!sp) return;
+    if (sp.occ === p) sp.occ = null;
+    p.seat = null;
+    standClear(p);
+    p.x = sp.a[0]; p.z = sp.a[1]; p.y = heightAt(p.x, p.z, null, true);
+  }
+  function walkTo(p, x, z, goal) {
+    p.route = NAV.find(p.x, p.z, x, z) || [[x, z]];
+    p.goal = goal || null;
+    if (goal) goal.occ = p; // 가는 동안 맡아 둬요 (플레이어는 앉을 수 있어요)
+    p.mode = 'walk'; p.home = false;
+  }
+  function pickSeat(p, group) {
+    const list = SPOTS.filter(function (sp) { return sp.group === group && spotFree(sp, p); });
+    if (!list.length) return null;
+    // 가까운 쪽을 조금 더 골라요
+    list.sort(function (a, c) { return Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z); });
+    return list[Math.floor(Math.pow(Math.random(), 1.6) * list.length)];
+  }
+  function seekSeat(p) {
+    let sp = p.homeSeat && p.homeSeat !== p.seat && spotFree(p.homeSeat, p) && !p.roam ? p.homeSeat : null;
+    if (!sp) sp = pickSeat(p, p.homeSeat ? p.homeSeat.group : 'rest');
+    if (!sp && p.homeSeat && p.homeSeat.group !== 'rest') sp = pickSeat(p, 'rest');
+    if (sp) walkTo(p, sp.a[0], sp.a[1], sp);
+    else roamNear(p);
+  }
+  function roamNear(p) {
+    for (let k = 0; k < 8; k++) {
+      const x = p.x + rr(-5, 5), z = p.z + rr(-5, 5);
+      if (x > MAZE.x0 - 1 && z < MAZE.z0 + MAZE.nz * MAZE.s + 1) continue; // 미로 안으로는 안 가요
+      const r = NAV.find(p.x, p.z, x, z);
+      if (r && r.length && Math.hypot(r[r.length - 1][0] - x, r[r.length - 1][1] - z) < 0.6) {
+        p.route = r; p.goal = null; p.mode = 'walk'; p.home = false; p.after = 'idle';
+        return;
+      }
+    }
+    p.mode = 'idle'; p.timer = rr(2, 4);
+  }
+  function npcStep(p, dt) {
+    const q = p.route && p.route[0];
+    if (!q) return true;
+    const dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz), st = (p.speed || 1.1) * dt;
+    if (d <= st) { p.x = q[0]; p.z = q[1]; p.route.shift(); }
+    else { p.x += dx / d * st; p.z += dz / d * st; p.yaw = angleLerp(p.yaw, Math.atan2(dx, dz), 1 - Math.exp(-dt * 10)); }
+    p.walk = lerp(p.walk, 1, 1 - Math.exp(-dt * 6));
+    p.phase += dt * (p.speed || 1.1) * 5.2;
+    p.y = lerp(p.y, standAt(p.x, p.z, p.y), 1 - Math.exp(-dt * 14));
+    return !p.route.length;
+  }
+
+  /* ---- 손님 흐름: 대문 → 접수 → 대기 의자 → 원장실 진료 → 치료실 침 → 대문 밖 ---- */
+  const FLOW = ['desk', 'wait', 'consult', 'bed', 'leave'];
+  const GATE_OUT = [0, FENCE.z1 + 3.5];
+  const VISITOR_LOOKS = () => [LOOKS.guestA, LOOKS.guestB, LOOKS.guestC, LOOKS.visitor, LOOKS.patientA, LOOKS.patientB];
+  const MAX_VISITORS = 6;
+  let nextVisitorT = 6;
+  function flowGo(p) {
+    const st = FLOW[p.step];
+    if (st === 'desk') { walkTo(p, rr(-1.0, 1.0), -18.25); p.after = 'desk'; return; }
+    if (st === 'leave') { walkTo(p, GATE_OUT[0] + rr(-0.6, 0.6), GATE_OUT[1]); p.after = 'gone'; return; }
+    const sp = pickSeat(p, st);
+    if (sp) { walkTo(p, sp.a[0], sp.a[1], sp); return; }
+    // 자리가 없으면 서서 기다렸다 다시 봐요. 너무 오래면 다음 순서로
+    p.tries = (p.tries || 0) + 1;
+    if (p.tries > 5) { p.tries = 0; flowNext(p); return; }
+    p.mode = 'idle'; p.timer = rr(2.5, 4); p.after = 'retry';
+  }
+  function flowNext(p) {
+    leaveSeat(p);
+    p.step = Math.min(p.step + 1, FLOW.length - 1);
+    p.tries = 0;
+    flowGo(p);
+  }
+  function spawnVisitor() {
+    const looks = VISITOR_LOOKS();
+    const p = new Person(looks[Math.floor(Math.random() * looks.length)]);
+    p.flow = true; p.step = 0; p.speed = rr(1.0, 1.35);
+    p.x = GATE_OUT[0] + rr(-0.8, 0.8); p.z = GATE_OUT[1]; p.y = 0; p.yaw = Math.PI;
+    statics.push(p);
+    flowGo(p);
+  }
+  function arrive(p) {
+    p.walk = 0;
+    const g = p.goal;
+    p.goal = null;
+    if (g) {
+      if (spotBusy(g)) { // 가 보니 누가 앉아 있어요
+        if (g.occ === p) g.occ = null;
+        if (p.flow) flowGo(p); else { p.mode = 'idle'; p.timer = rr(1.5, 3); }
+        return;
+      }
+      p.seat = g; g.occ = p;
+      homeNpc(p);
+      p.timer = stayTime(p);
+      return;
+    }
+    const after = p.after; p.after = null;
+    if (after === 'gone') { p.gone = true; p.hidden = true; return; }
+    if (after === 'desk') { p.mode = 'idle'; p.timer = rr(2.5, 4); p.yaw = Math.PI; p.after = 'next'; return; }
+    p.mode = 'idle'; p.timer = rr(2, 5);
+  }
+  function npcThink(p, dt) {
+    const k = 1 - Math.exp(-dt * 6);
+    if (p.mode === 'home') {
+      p.timer -= dt;
+      if (p.timer > 0) return;
+      if (p.flow) { flowNext(p); return; }
+      // 이제 자리를 옮겨요 (돌아다니는 손님만)
+      leaveSeat(p);
+      if (Math.random() < 0.4) roamNear(p); else seekSeat(p);
+      return;
+    }
+    if (p.mode === 'stand') {
+      p.walk = lerp(p.walk, 0, k);
+      p.timer -= dt;
       const sp = p.seat;
-      const busy = player.spot === sp || goalSpot === sp || Math.hypot(player.x - sp.x, player.z - sp.z) < 0.6;
-      if (busy) { p.awayAt = now; return; }
-      if (now - p.awayAt > AWAY_MS) homeNpc(p);
-    });
+      if (sp && spotStolen(sp)) p.stolenT += dt;
+      if (sp && p.stolenT > STOLEN_S) { // 뺏겼어요
+        if (sp.occ === p) sp.occ = null;
+        p.seat = null;
+        if (p.flow) { p.step = Math.min(p.step + 1, FLOW.length - 1); flowGo(p); }
+        else if (Math.random() < 0.5) roamNear(p);
+        else seekSeat(p);
+        return;
+      }
+      if (p.timer <= 0 && sp && !spotBusy(sp)) { homeNpc(p); p.timer = Math.max(p.timer, 0) + stayTime(p); }
+      return;
+    }
+    if (p.mode === 'walk') { if (npcStep(p, dt)) arrive(p); return; }
+    if (p.mode === 'idle') {
+      p.walk = lerp(p.walk, 0, k);
+      p.timer -= dt;
+      if (p.timer > 0) return;
+      const after = p.after; p.after = null;
+      if (p.flow) { if (after === 'next') flowNext(p); else flowGo(p); }
+      else seekSeat(p);
+    }
+  }
+  function updateSeatNpcs(dt) {
+    dt = Math.min(dt || 0.016, 0.1);
+    statics.forEach(function (p) { if (p.mode) npcThink(p, dt); });
+    for (let i = statics.length - 1; i >= 0; i--) if (statics[i].gone) statics.splice(i, 1);
+    nextVisitorT -= dt;
+    if (nextVisitorT <= 0) {
+      nextVisitorT = rr(18, 35);
+      if (statics.filter(function (p) { return p.flow; }).length < MAX_VISITORS) spawnVisitor();
+    }
   }
   const find = (x, z) => SPOTS.find(function (sp) { return Math.abs(sp.x - x) < 0.05 && Math.abs(sp.z - z) < 0.05; });
-  seatNpc(LOOKS.patientA, find(7.6, -19.1));
-  seatNpc(LOOKS.patientB, find(9.3, -19.1));
-  seatNpc(LOOKS.patientA, find(11.3, -19.1));
+  // 대표원장 일정: 주로 원장실 책상 ↔ 치료실 침상, 아주 가끔 원장실 추나 침대에 눕거나 탕전실에 들러요
+  (function () {
+    const CONSULT = find(-13.2, -18.05), CHUNA = find(-11.3, -18.95);
+    const DESK = { x: -13.2, z: -19.75, yaw: 0, action: 'sit' };
+    const TREAT = [[8.25, -19.6, -Math.PI / 2], [12.25, -19.6, -Math.PI / 2], [9.3, -14.05, Math.PI], [11.3, -14.05, Math.PI], [5.9, -18.45, Math.PI]];
+    let lastTreat = -1;
+    doctor.plan = function () {
+      // 원장실 손님 의자에 손님이 앉아 있으면 먼저 진료해요
+      if (CONSULT.occ && CONSULT.occ.home && CONSULT.occ !== player && this.task.action !== 'sit') return Object.assign({ wait: rr(9, 12) }, DESK);
+      const r = Math.random();
+      if (r < 0.05 && !CHUNA.occ && player.spot !== CHUNA) return { x: CHUNA.a[0], z: CHUNA.a[1], action: 'lie', wait: rr(14, 22), spot: CHUNA };
+      if (r < 0.11) return { x: -20.6, z: -0.4, yaw: -Math.PI / 2, action: 'work', wait: rr(6, 9) };
+      if (r < 0.5 && this.task.action !== 'sit') return Object.assign({ wait: rr(8, 14) }, DESK);
+      let i;
+      do { i = Math.floor(Math.random() * TREAT.length); } while (i === lastTreat);
+      lastTreat = i;
+      const q = TREAT[i];
+      return { x: q[0], z: q[1], yaw: q[2], action: 'work', wait: rr(6, 10) };
+    };
+  })();
+  seatNpc(LOOKS.patientA, find(7.6, -19.1), { flow: true, step: 3, timer: rr(4, 14) });
+  seatNpc(LOOKS.patientB, find(9.3, -19.1), { flow: true, step: 3, timer: rr(12, 24) });
+  seatNpc(LOOKS.patientA, find(11.3, -19.1), { flow: true, step: 3, timer: rr(20, 32) });
   seatNpc(LOOKS.patientB, find(9.9, CLINIC.z0 + 2.2));
-  seatNpc(LOOKS.visitor, find(3.75, -16.5));
-  seatNpc(LOOKS.guestB, find(-3.3, -14.9));
-  seatNpc(LOOKS.guestC, find(-12.7, 14.45));
-  seatNpc(LOOKS.guestA, find(6.5, 1.15));
+  seatNpc(LOOKS.visitor, find(3.75, -16.5), { flow: true, step: 1, timer: rr(3, 8) });
+  seatNpc(LOOKS.guestB, find(-3.3, -14.9), { flow: true, step: 1, timer: rr(10, 16) });
+  seatNpc(LOOKS.guestC, find(-12.7, 14.45), { roam: true, timer: rr(15, 40) });
+  seatNpc(LOOKS.guestA, find(6.5, 1.15), { roam: true, timer: rr(25, 60) });
+  seatNpc(LOOKS.visitor, find(9.0, 16.15), { roam: true, timer: rr(20, 50) });
   // 명상하는 손님 4, 요가 참석자 4, 요가 선생
   [[21.2, -3.6], [25.6, -0.8], [23.4, 2.0], [27.8, 4.8]].forEach(function (c, i) { seatNpc([LOOKS.guestA, LOOKS.guestB, LOOKS.visitor, LOOKS.guestC][i], find(c[0], c[1])); });
   const yogaNpcs = [[31.7, -1.8], [33.9, 1.8], [36.1, -5.4], [38.3, 5.4]].map(function (m, i) { return seatNpc([LOOKS.guestB, LOOKS.guestC, LOOKS.guestA, LOOKS.visitor][i], find(m[0], m[1])); });
@@ -3061,7 +3548,49 @@
     const k = (e.key || '').toLowerCase();
     return k === 'shift' ? 'shift' : k;
   }
+  /* ---- 감정 표현 바퀴 (Tab) ---- */
+  const wheel = document.getElementById('emoteWheel');
+  EMOTES.forEach(function (em, i) {
+    const bt = document.createElement('button');
+    bt.type = 'button';
+    bt.className = 'emo-btn';
+    const a = (30 + i * 60) * Math.PI / 180, R = 92;
+    bt.style.left = (Math.sin(a) * R).toFixed(1) + 'px';
+    bt.style.top = (-Math.cos(a) * R).toFixed(1) + 'px';
+    const ic = document.createElement('b'); ic.textContent = em.icon;
+    const tx = document.createElement('span'); tx.textContent = (i + 1) + ' ' + em.label;
+    bt.appendChild(ic); bt.appendChild(tx);
+    bt.addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); doEmote(em.id); });
+    wheel.appendChild(bt);
+  });
+  const wheelOpen = () => !wheel.hidden;
+  function toggleWheel(on) {
+    wheel.hidden = on == null ? !wheel.hidden : !on;
+    if (!wheel.hidden) hideHint();
+  }
+  function doEmote(id) {
+    player.emote = id; player.emoteT = performance.now();
+    toggleWheel(false);
+    Sound.click(true);
+  }
+  wheel.addEventListener('pointerdown', function (e) { if (e.target === wheel) toggleWheel(false); });
+  document.getElementById('emoteBtn').addEventListener('pointerdown', function (e) { e.preventDefault(); e.stopPropagation(); toggleWheel(); });
+  canvas.addEventListener('pointerdown', function () { if (wheelOpen()) toggleWheel(false); });
+
+  /* ---- 가방 (I) : 아직 비어 있어요 ---- */
+  const inv = document.getElementById('invPanel');
+  (function () {
+    const grid = document.getElementById('invGrid');
+    for (let i = 0; i < 16; i++) { const c = document.createElement('div'); c.className = 'inv-slot'; grid.appendChild(c); }
+  })();
+  function toggleInv(on) { inv.hidden = on == null ? !inv.hidden : !on; if (!inv.hidden) hideHint(); }
+  document.getElementById('invClose').addEventListener('click', function () { this.blur(); toggleInv(false); });
+
   window.addEventListener('keydown', function (e) {
+    if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
+    if (e.code === 'KeyI' && !e.repeat) { toggleInv(); return; }
+    if (e.code === 'Escape') { if (wheelOpen()) toggleWheel(false); if (!inv.hidden) toggleInv(false); }
+    if (wheelOpen() && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); doEmote(+e.code.slice(5)); return; }
     const jump = JUMP_CODES[e.code] || e.key === 'Alt';
     if (jump || e.code === 'Space') e.preventDefault(); // 브라우저 메뉴 · 화면 내림 · 단추 누름을 막아요
     if (jump && !e.repeat) wantJump = true;
@@ -3085,6 +3614,23 @@
   });
   window.addEventListener('blur', function () { Object.keys(keys).forEach(function (k) { keys[k] = false; }); });
   const isRunning = () => keys.shift || runToggle;
+
+  // 터치 버튼: 점프 · 대시 · 상호작용 (키보드 J · 방향키 두 번 · E 와 같아요)
+  [['jumpBtn', function () { wantJump = true; }],
+   ['dashBtn', function () { wantDash = true; }],
+   ['useBtn', function () { useNearest(); }]].forEach(function (b) {
+    const el = document.getElementById(b[0]);
+    const up = function () { el.classList.remove('is-down'); };
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      el.classList.add('is-down');
+      b[1]();
+    });
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', up);
+    el.addEventListener('click', function (e) { e.preventDefault(); }); // 누름은 pointerdown 에서 한 번만
+  });
 
   /* ---- 눌러서 가기 ---- */
   const view = { eye: [0, 0, 0], target: [0, 0, 0], fov: 1, vp: null };
@@ -3117,6 +3663,16 @@
     }
     return null;
   }
+  // 탕약기 한약 훔쳐먹기: 1분 동안 머리에서 김이 나고 기본 걸음이 빨라져요
+  const HERB_MS = 60000, HERB_SPEED = 1.6;
+  let herbUntil = 0;
+  const herbOn = () => performance.now() < herbUntil;
+  function stealHerb() {
+    const again = herbOn();
+    herbUntil = performance.now() + HERB_MS;
+    note(again ? '한 모금 더 마셨어요. 다시 1분 동안 힘이 나요' : '한약을 몰래 마셨어요. 1분 동안 몸이 가벼워요');
+    Sound.click(true);
+  }
   function toggleHeater(h) {
     h.on = !h.on;
     note(h.on ? '온열기를 켰어요' : '온열기를 껐어요');
@@ -3133,7 +3689,7 @@
       const lx = Math.abs(hx) * 1.0 + Math.abs(hz) * 0.45, lz = Math.abs(hz) * 1.0 + Math.abs(hx) * 0.45;
       return [cx - lx, cx + lx, o.base, o.top + 0.22, cz - lz, cz + lz];
     }
-    if (kind === 'desk' || kind === 'poster') return o.box;
+    if (kind === 'desk' || kind === 'poster' || kind === 'herb') return o.box;
     if (kind === 'heater') return [Math.min(o.x, o.px) - 0.3, Math.max(o.x, o.px) + 0.3, FLOOR, o.y + 0.2, o.z - 0.3, o.z + 0.3];
     if (o.lie) return [o.x - 0.42, o.x + 0.42, o.lieY - 0.25, o.lieY + 0.35, o.z - 1.85, o.z + 0.1];
     const h = o.sit ? 1.6 : 2.0;
@@ -3142,6 +3698,7 @@
   function labelOf(t) {
     if (t.kind === 'desk') return myEntry() ? '진료취소' : '진료등록';
     if (t.kind === 'poster') return '크게 보기';
+    if (t.kind === 'herb') return '훔쳐먹기';
     if (t.kind === 'heater') return t.ref.on ? '온열기 끄기' : '온열기 켜기';
     if (t.kind === 'npc') return '인사하기';
     return t.ref.kind === 'sit' ? '앉기' : '눕기';
@@ -3264,6 +3821,7 @@
     }
     SPOTS.forEach(function (sp) { consider('spot', sp); });
     HEATERS.forEach(function (h) { consider('heater', h); });
+    HERBS.forEach(function (h) { consider('herb', h); });
     npcs().forEach(function (n) { consider('npc', n); });
     consider('desk', RECEPTION);
     POSTER_SPOTS.forEach(function (q) { consider('poster', q); });
@@ -3288,6 +3846,7 @@
     if (t.kind === 'desk') toggleRegister();
     else if (t.kind === 'poster') openPoster(t.ref.i);
     else if (t.kind === 'heater') toggleHeater(t.ref);
+    else if (t.kind === 'herb') stealHerb();
     else if (t.kind === 'npc') {
       bubbleOf = t.ref; bubbleUntil = performance.now() + 2600;
       Sound.click(true);
@@ -3358,7 +3917,9 @@
     if (sp.teacher) { player.look = LOOKS.yoga; note('요가 선생 자리예요. 동작을 눌러 보여 줘요'); }
     if (sp.clinic != null) takeClinic(sp.clinic);
     player.spot = sp;
-    note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
+    if (sp.ride === 'stand') note('그네를 타요. 점프하거나 움직이면 뛰어내려요');
+    else if (sp.swing) note('흔들 그네에 앉았어요. 움직이면 일어나요');
+    else note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
   }
   function standUp() {
     const sp = player.spot;
@@ -3372,9 +3933,40 @@
     player.spot = null;
     player.lie = false;
     if (!sp) return;
+    if (sp.swing) { // 그네에서는 그 자리에서 흔들리던 쪽으로 뛰어내려요
+      const S = sp.swing, v = S.len * S.a * S.w * Math.cos(S.ph);
+      player.x = sp.x; player.z = sp.z + 0.25 * Math.sign(v || 1); player.y = sp.top + 0.05;
+      player.inAir = true; player.vy = 1.5; player.sit = 0;
+      player.kbX = 0; player.kbZ = Math.sign(v || 1); player.kb = Math.min(6, Math.abs(v) * 0.9); player.kbJump = true;
+      return;
+    }
     player.x = sp.a[0]; player.z = sp.a[1];
     player.y = heightAt(player.x, player.z);
     player.sit = 0;
+  }
+  // 미로 골에 닿으면 알려요 (멀어졌다 다시 오면 또)
+  let atGoal = false;
+  function checkMazeGoal() {
+    const d = Math.hypot(player.x - MAZE.gx, player.z - MAZE.gz), now = d < 1.6 && player.y < 1.5;
+    if (now && !atGoal) { note('미로 한가운데 골에 닿았어요. 축하해요'); Sound.click(true); }
+    if (now) atGoal = true; else if (d > 4) atGoal = false;
+  }
+  // 그네 흔들기: 누가 타면 점점 크게, 내리면 천천히 멈춰요
+  function updateSwings(dt) {
+    checkMazeGoal();
+    SWINGS.forEach(function (S) {
+      const riding = !!(player.spot && player.spot.swing === S);
+      S.a = lerp(S.a, riding ? S.amp : 0, 1 - Math.exp(-dt * (riding ? 0.4 : 0.35)));
+      S.ph += S.w * dt;
+      S.th = S.a * Math.sin(S.ph);
+    });
+    SPOTS.forEach(function (sp) {
+      if (!sp.swing) return;
+      const S = sp.swing;
+      sp.x = S.x + sp.ox;
+      sp.z = S.z + S.len * Math.sin(S.th);
+      sp.top = S.top - S.len * Math.cos(S.th);
+    });
   }
 
   /* ---- 짧은 안내 ---- */
@@ -3456,10 +4048,11 @@
       wantDash = false;
       if (!player.spot && (!player.inAir || player.airDash)) {
         if (player.inAir) { player.airDash = false; player.vy = Math.max(player.vy, 0.6); }
-        player.dash = 0.22; Sound.hop();
+        player.dash = 0.22; player.dashFx = 0.42; Sound.hop();
       }
     }
     if (player.dash > 0) player.dash -= dt;
+    if (player.dashFx > 0) player.dashFx -= dt;
     applyLook(dt);
     keepInWorld();
     let ix = joy.x, iy = joy.y;
@@ -3477,13 +4070,13 @@
       const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);
       let mx = fx * -iy + rx * ix, mz = fz * -iy + rz * ix;
       const l = Math.hypot(mx, mz) || 1;
-      stepPlayer(mx / l, mz / l, player.dash > 0 ? 9.5 : 2.6 * amt * (isRunning() ? RUN : 1) * (player.kb > 0.8 ? 0.12 : 1), dt);
+      stepPlayer(mx / l, mz / l, player.dash > 0 ? 9.5 : 2.6 * amt * (isRunning() ? RUN : 1) * (herbOn() ? HERB_SPEED : 1) * (player.kb > 0.8 ? 0.12 : 1), dt);
       player.walk = lerp(player.walk, amt, k);
     } else if (player.dash > 0 && !player.spot) {
       slidePlayer(Math.sin(player.yaw), Math.cos(player.yaw), 9.5 * dt);
     } else if (player.spot) {
       // 자리에 앉거나 누워 있어요
-      const sp = player.spot, ks = 1 - Math.exp(-dt * 7);
+      const sp = player.spot, ks = sp.swing ? 1 : 1 - Math.exp(-dt * 7);
       player.air = 0; player.inAir = false; player.vy = 0;
       if (sp.kind === 'lie') { if (!player.lieStart) player.lieStart = performance.now(); player.lieTime = (performance.now() - player.lieStart) / 1000; }
       else { player.lieStart = 0; player.lieTime = 0; }
@@ -3492,9 +4085,13 @@
       player.z = lerp(player.z, sp.z, ks);
       player.yaw = angleLerp(player.yaw, sp.yaw, ks);
       player.walk = lerp(player.walk, 0, k);
-      if (sp.kind === 'sit') {
+      if (sp.ride === 'stand') {
+        player.cross = 0;
+        player.sit = lerp(player.sit, 0, 1 - Math.exp(-dt * 7));
+        player.y = sp.top;
+      } else if (sp.kind === 'sit') {
         player.cross = sp.floor ? 1 : 0;
-        player.sit = lerp(player.sit, 1, ks);
+        player.sit = lerp(player.sit, 1, sp.swing ? 1 - Math.exp(-dt * 7) : ks);
         player.y = lerp(player.y, sp.top - 0.3, ks);
       } else {
         player.lie = true;
@@ -3557,12 +4154,18 @@
     const ROOF_BASE = { north: WALL_TOP, west: WALL_TOP, east: WALL_TOP, annex: ANNEX_TOP, hall: HALL.top, clinic: WALL_TOP, gallery: GALLERY.top };
     ROOFS.forEach(function (r) {
       const inside = player.x > r.x0 && player.x < r.x1 && player.z > r.z0 && player.z < r.z1 && player.y > 0.25;
-      const above = view.eye[1] > (ROOF_BASE[r.name] || WALL_TOP) - 0.2;
-      r.alpha = lerp(r.alpha, inside && above ? 0.12 : 1, 1 - Math.exp(-dt * 5));
+      const base = ROOF_BASE[r.name] || WALL_TOP;
+      const above = view.eye[1] > base - 0.2;
+      const onTop = player.y > base + 0.3; // 지붕 위에 올라서 있으면 흐리지 않아요
+      r.alpha = lerp(r.alpha, inside && above && !onTop ? 0.12 : 1, 1 - Math.exp(-dt * 5));
     });
   }
 
+  // 한약 먹은 동안 머리 위로 나는 김
+  const HEAD_STEAM = [0, 0, 0];
+  for (let i = 0; i < 12; i++) steam.push({ src: HEAD_STEAM, t: (i / 12) * 2.4, life: 2.4, head: true });
   function updateSteam(dt) {
+    HEAD_STEAM[0] = player.x; HEAD_STEAM[1] = player.y + (player.lie ? 0.9 : player.sit > 0.5 ? 1.5 : 1.85); HEAD_STEAM[2] = player.z;
     steam.forEach(function (s) {
       s.t += dt;
       if (s.t > s.life) {
@@ -3668,6 +4271,18 @@
       if (p.hidden) return;
       p.parts(time).forEach(function (q) { out.push(q); });
     });
+    SWINGS.forEach(function (S) {
+      const sz = S.z + S.len * Math.sin(S.th), sy = S.top - S.len * Math.cos(S.th);
+      [-1, 1].forEach(function (sd) { // 줄
+        out.push([GEO.rounded, M.chain(M.T(S.x + sd * S.hw, S.top, S.z), M.RX(-S.th), M.T(0, -S.len / 2, 0), M.S(S.bench ? 0.05 : 0.04, S.len, S.bench ? 0.05 : 0.04)), S.bench ? C.woodDark : C.sack]);
+      });
+      if (S.stand) out.push([GEO.rounded, M.chain(M.T(S.x, sy - 0.03, sz), M.S(0.8, 0.06, 0.3)), C.wood]);
+      else {
+        out.push([GEO.rounded, M.chain(M.T(S.x, sy - 0.04, sz), M.S(1.95, 0.08, 0.5)), C.woodLight]);
+        out.push([GEO.rounded, M.chain(M.T(S.x, sy + 0.28, sz - 0.24), M.RX(-0.12), M.S(1.95, 0.45, 0.06)), C.woodLight]);
+        [-1, 1].forEach(function (sd) { out.push([GEO.rounded, M.chain(M.T(S.x + sd * 0.95, sy + 0.18, sz), M.S(0.07, 0.07, 0.48)), C.wood]); });
+      }
+    });
     SPOTS.forEach(function (sp) {
       if (sp.kind === 'lie' && sp.occ && sp.occ.home) out.push([GEO.rounded, M.chain(M.T(sp.x, FLOOR + 0.8, sp.z - 0.65), M.S(0.82, 0.14, 1.2)), C.sage]);
     });
@@ -3696,13 +4311,29 @@
 
   function steamParts() {
     const out = [];
+    const herb = herbOn();
     steam.forEach(function (s) {
+      if (s.head && !herb) return;
       const u = s.t / s.life;
       const size = 0.1 + u * 0.32;
       out.push({
         m: M.chain(M.T(s.src[0] + (s.ox || 0) + Math.sin(u * 5) * 0.06, s.src[1] + u * 1.4, s.src[2] + (s.oz || 0)), M.S(size, size, size)),
         a: 0.32 * (1 - u) * Math.min(1, u * 6),
       });
+    });
+    return out;
+  }
+
+  // 대시할 때 몸 뒤로 흩날리는 속도선
+  function dashLines() {
+    const out = [];
+    [player].concat(remoteList).forEach(function (p) {
+      if (!(p.dashFx > 0) || p.hidden) return;
+      const a = Math.min(1, p.dashFx / 0.25), y0 = p.y + (p.sit > 0.5 ? 0.2 : 0);
+      for (let i = 0; i < 8; i++) {
+        const ox = (i - 3.5) * 0.12, oy = 0.3 + ((i * 5) % 8) * 0.17, len = 0.6 + ((i * 3) % 4) * 0.22, back = 0.45 + (i % 3) * 0.2 + (1 - a) * 0.5;
+        out.push({ m: M.chain(M.T(p.x, y0 + oy, p.z), M.RY(p.yaw), M.T(ox, 0, -back - len / 2), M.S(0.035, 0.035, len)), a: 0.6 * a });
+      }
     });
     return out;
   }
@@ -3808,6 +4439,7 @@
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     steamParts().forEach(function (s) { draw(unitOf(GEO.ball), s.m, [1.05, 1.05, 1.05], s.a); });
+    dashLines().forEach(function (s) { draw(unitOf(GEO.ball), s.m, [1.15, 1.15, 1.15], s.a); });
     HEATERS.forEach(function (h) {
       if (!h.on) return;
       const a = 0.3 + Math.sin(time * 2.2 + h.x) * 0.05;
@@ -3841,8 +4473,26 @@
     el.style.transform = 'translate(' + s[0].toFixed(1) + 'px,' + s[1].toFixed(1) + 'px) translate(-50%,-100%)';
   }
 
+  // 갸웃(?) · 부끄(하트)는 머리 위 글자로 띄워요
+  function placeEmoteFx(vp, p) {
+    const want = p.emote === 5 ? 'what' : p.emote === 6 ? 'love' : '';
+    if (!want) { if (p.fx) { p.fx.style.opacity = '0'; p.fxKind = ''; } return; }
+    if (!p.fx) { p.fx = document.createElement('div'); labelLayer.appendChild(p.fx); }
+    if (p.fxKind !== want) {
+      p.fxKind = want;
+      p.fx.className = 'emo-fx is-' + want;
+      p.fx.textContent = '';
+      (want === 'what' ? ['?'] : ['💗', '💗', '💗', '💗', '💗']).forEach(function (t) { const sp = document.createElement('span'); sp.textContent = t; p.fx.appendChild(sp); });
+    }
+    placeTag(p.fx, vp, [p.x, p.lie ? p.lieY + 1.1 : p.y + (p.sit > 0.5 ? 2.05 : 2.5), p.z], 1);
+  }
   function placeTags(vp) {
     updateTarget();
+    [player].concat(remoteList).forEach(function (p) { placeEmoteFx(vp, p); });
+    if (wheelOpen()) {
+      const q = project(vp, [player.x, player.y + (player.sit > 0.5 ? 0.7 : 1.0), player.z]);
+      if (q) wheel.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px)';
+    }
     placeYogaUi(vp);
     if (useTarget && !(useTarget.ref === bubbleOf && performance.now() < bubbleUntil)) {
       const bx = useTarget.box;
@@ -4050,7 +4700,7 @@
   const r2 = (v) => Math.round(v * 100) / 100;
   function myState() {
     const p = player, li = LOOK_KEYS.findIndex(function (k) { return LOOKS[k] === p.look; });
-    const fl = (p.cross ? 1 : 0) | (p.pray ? 2 : 0) | (p.eyesShut ? 4 : 0) | (p.inAir ? 8 : 0);
+    const fl = (p.cross ? 1 : 0) | (p.pray ? 2 : 0) | (p.eyesShut ? 4 : 0) | (p.inAir ? 8 : 0) | ((p.emote || 0) << 4) | (herbOn() ? 128 : 0) | (p.dash > 0 ? 256 : 0);
     return [r2(p.x), r2(p.y), r2(p.z), r2(p.yaw), r2(p.sit), p.lie ? r2(p.lieY) : 0, r2(p.walk), Math.max(0, li), Math.max(0, POSE_KEYS.indexOf(p.pose || null)), fl];
   }
   function addRemote(id, name, back) {
@@ -4066,6 +4716,7 @@
     const p = REMOTES.get(id);
     if (!p) return;
     p.tag.remove();
+    if (p.fx) p.fx.remove();
     REMOTES.delete(id);
     remoteList = Array.from(REMOTES.values());
   }
@@ -4094,6 +4745,10 @@
       p.pose = POSE_KEYS[s[8]] || null;
       p.cross = s[9] & 1 ? 1 : 0; p.pray = !!(s[9] & 2); p.eyesShut = !!(s[9] & 4);
       p.air = lerp(p.air || 0, s[9] & 8 ? 1 : 0, k);
+      const emo = (s[9] >> 4) & 7;
+      if (emo && emo <= EMOTES.length && emo !== p.emoteIn) { p.emote = emo; p.emoteT = performance.now(); }
+      p.emoteIn = emo;
+      if (s[9] & 256) p.dashFx = 0.3; else if (p.dashFx > 0) p.dashFx -= dt;
     });
   }
   window.MetaClinic = Object.freeze({
@@ -4122,7 +4777,8 @@
     updatePlayer(dt);
     doctor.update(dt);
     nurse.update(dt);
-    updateSeatNpcs();
+    updateSeatNpcs(dt);
+    updateSwings(dt);
     updateYoga(dt);
     updateReceptionist(dt);
     updateRemotes(dt);
