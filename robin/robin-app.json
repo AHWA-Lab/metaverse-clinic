@@ -1,0 +1,29 @@
+{
+  "key": "metaclinic",
+  "name": "메타버스 한의원",
+  "version": "1.0.0",
+  "summary": "한옥 한의원 3D 쉼터",
+  "category": "games",
+  "layout": "wide",
+  "bridge": [],
+  "store": {
+    "description": "햇볕 드는 마당이 있는 한옥 한의원을 3D로 둘러봐요. 접수하고 진료실 · 치료실 · 탕전실 · 명상실 · 정원을 걷다가, 자리에 앉거나 누워 쉬어 가요.",
+    "features": [
+      "한옥 한의원 3D 공간",
+      "앉기 · 눕기 · 그네 · 정원 미로",
+      "감정 표현과 대시 · 점프"
+    ],
+    "howto": [
+      "왼쪽 손잡이나 WASD 로 걸어요.",
+      "오른쪽 손잡이로 화면을 돌려요.",
+      "빛나는 사물은 E 키나 눌러서 써요."
+    ],
+    "whatsNew": [
+      "처음 올렸어요."
+    ]
+  },
+  "assets": [
+    { "file": "icon.png", "source": "직접 만듦", "author": "AHWA-Lab" }
+  ],
+  "libraries": []
+}

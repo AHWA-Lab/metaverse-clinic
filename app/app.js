@@ -612,6 +612,11 @@
   const WORLD = new Batch();
   const ROOFS = []; // { batch, x0, x1, z0, z1, alpha }
   const steamSources = [];
+  // 3D 장면에 그려 넣는 질감(현판 · 포스터 · 알림판)의 고정 색. 화면 UI 색은 app.css 의 --rk- 토큰을 써요.
+  function hx(n, a) {
+    const c = '#' + (n >>> 0).toString(16).padStart(6, '0');
+    return a === undefined ? c : c + Math.round(a * 255).toString(16).padStart(2, '0');
+  }
   const tags = []; // 방 이름표 { text, pos, kind } (이제 화면엔 안 띄우고 현판으로 걸어요)
   const SIGNS = []; // 현판 { text, sub, x, y, z, face, w, h }
   // 접속한 곳과 계정: 로빈(kmca)이면 등에 KMCA, AJAD 면 등에 AJ.
@@ -665,10 +670,10 @@
   const BOARD = { x: 2.4, z: 15.6, w: 2.8, y0: 0.95, y1: 2.35 }; // 자갈길(서쪽)을 바라봐요, z 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
-    { kind: 'lecture', title: '오늘의 밈 강의', color: '#2e6b55', lines: ['매일 새 밈을 골라요', '오늘의 밈'] },
-    { kind: 'herb', title: '한약재 이야기', color: '#9a5b2e', lines: ['감초', '단맛이 나는 뿌리예요', '약재실에서 볼 수 있어요'] },
-    { kind: 'event', title: '이번 달 행사', color: '#5d5aa0', lines: ['준비 중이에요', '곧 여기에 알려 드릴게요'] },
-    { kind: 'devlog', title: '개발일지', color: '#3a6f8f', lines: [] },
+    { kind: 'lecture', title: '오늘의 밈 강의', color: hx(0x2e6b55), lines: ['매일 새 밈을 골라요', '오늘의 밈'] },
+    { kind: 'herb', title: '한약재 이야기', color: hx(0x9a5b2e), lines: ['감초', '단맛이 나는 뿌리예요', '약재실에서 볼 수 있어요'] },
+    { kind: 'event', title: '이번 달 행사', color: hx(0x5d5aa0), lines: ['준비 중이에요', '곧 여기에 알려 드릴게요'] },
+    { kind: 'devlog', title: '개발일지', color: hx(0x3a6f8f), lines: [] },
   ];
   // 개발일지 (알림판 네 번째 포스터, 크게 보면 전체 목록). 글은 docs/개발일지/ 와 같게 맞춰요
   const DEVLOG = {
@@ -707,7 +712,7 @@
       '접수처 간호조무사가 맞아 줘요',
       '강의실은 잠시 떼어 놓았어요',
     ],
-    before: ['0.3.0  12월 2일  맵 넓히기 · 치료실 · 밈 강의', '0.2.0  12월 1일  앉기 · 눕기 · 소리', '0.1.0  12월 1일  한옥 한의원 첫 모습'],
+    before: ['0.3.0  12월 2일  맵 넓히기 · 치료실 · 밈 강의', '0.2.0  12월 1일  앉기 · 눕기 · 소리', '0.1.0  12월 1일  한옥 첫 모습'],
   };
   POSTERS[3].lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
@@ -1772,12 +1777,12 @@
   ];
   // 감정 표현 (Tab): 우상단부터 시계 방향
   const EMOTES = [
-    { id: 1, label: '인사', icon: '👋', dur: 2.4 },
-    { id: 2, label: '좋아요', icon: '⭕', dur: 2.4 },
-    { id: 3, label: '아니요', icon: '❌', dur: 2.4 },
-    { id: 4, label: '메롱', icon: '😛', dur: 2.2 },
-    { id: 5, label: '갸웃', icon: '❓', dur: 2.6 },
-    { id: 6, label: '부끄', icon: '💗', dur: 3.0 },
+    { id: 1, label: '인사', icon: '~', dur: 2.4 },
+    { id: 2, label: '좋아요', icon: '○', dur: 2.4 },
+    { id: 3, label: '아니요', icon: '×', dur: 2.4 },
+    { id: 4, label: '메롱', icon: 'ㅋ', dur: 2.2 },
+    { id: 5, label: '갸웃', icon: '?', dur: 2.6 },
+    { id: 6, label: '부끄', icon: 'ㅎ', dur: 3.0 },
   ];
   const POSE_BY = {};
   POSES.forEach(function (q) { POSE_BY[q.id] = q; });
@@ -2375,31 +2380,31 @@
   function drawSlide(day) {
     const m = memeOfDay(day), ctx = SLIDE.getContext('2d'), W = SLIDE.width, H = SLIDE.height;
     const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
-    ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#2e6b55'; ctx.fillRect(0, 0, W, 78);
-    ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = hx(0xfbf6ea); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = hx(0x2e6b55); ctx.fillRect(0, 0, W, 78);
+    ctx.fillStyle = hx(0xffffff); ctx.textBaseline = 'middle';
     ctx.font = 'bold 40px ' + FONT; ctx.textAlign = 'left';
     ctx.fillText('오늘의 밈 강의', 40, 40);
     const d = new Date((day * 86400000));
     ctx.font = '30px ' + FONT; ctx.textAlign = 'right';
     ctx.fillText((d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일', W - 40, 40);
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#2a2723';
+    ctx.fillStyle = hx(0x2a2723);
     let size = 112;
     ctx.font = 'bold ' + size + 'px ' + FONT;
     while (ctx.measureText('\u201c' + m[0] + '\u201d').width > W - 80 && size > 60) { size -= 6; ctx.font = 'bold ' + size + 'px ' + FONT; }
     ctx.fillText('\u201c' + m[0] + '\u201d', 40, 170);
-    ctx.fillStyle = '#c0583d'; ctx.fillRect(40, 244, 120, 6);
-    ctx.fillStyle = '#2a2723';
+    ctx.fillStyle = hx(0xc0583d); ctx.fillRect(40, 244, 120, 6);
+    ctx.fillStyle = hx(0x2a2723);
     ctx.font = 'bold 40px ' + FONT;
     ctx.fillText('사용법', 40, 300);
     ctx.font = '40px ' + FONT;
     ctx.fillText(': ' + m[1], 170, 300);
     ctx.font = '36px ' + FONT;
-    ctx.fillStyle = '#4a4540';
+    ctx.fillStyle = hx(0x4a4540);
     const lines = wrapLines(ctx, '예시) \u201c' + m[2] + '\u201d', W - 80);
     lines.slice(0, 2).forEach(function (t, i) { ctx.fillText(t, 40, 370 + i * 50); });
-    ctx.font = '22px ' + FONT; ctx.fillStyle = '#8a837a'; ctx.textAlign = 'right';
+    ctx.font = '22px ' + FONT; ctx.fillStyle = hx(0x8a837a); ctx.textAlign = 'right';
     ctx.fillText('매일 자정에 새 밈으로 바뀌어요', W - 40, H - 28);
   }
   const slideTex = gl.createTexture();
@@ -2456,17 +2461,17 @@
     ctx.save();
     ctx.translate(x0, y0);
     ctx.clearRect(0, 0, SIGN_CW, SIGN_CH);
-    ctx.fillStyle = '#4a2f1d'; ctx.fillRect(0, 0, cw, chh);
-    ctx.strokeStyle = '#caa25a'; ctx.lineWidth = 5; ctx.strokeRect(9, 9, cw - 18, chh - 18);
-    ctx.fillStyle = '#f4e7c6'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = hx(0x4a2f1d); ctx.fillRect(0, 0, cw, chh);
+    ctx.strokeStyle = hx(0xcaa25a); ctx.lineWidth = 5; ctx.strokeRect(9, 9, cw - 18, chh - 18);
+    ctx.fillStyle = hx(0xf4e7c6); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const avail = cw - 60;
     if (sg.sub) {
-      ctx.font = '22px ' + FONT; ctx.fillStyle = '#d9c08a';
+      ctx.font = '22px ' + FONT; ctx.fillStyle = hx(0xd9c08a);
       ctx.fillText(sg.sub, cw / 2, chh * 0.3);
       let fs = Math.round(chh * 0.42);
       ctx.font = 'bold ' + fs + 'px ' + FONT;
       while (ctx.measureText(sg.text).width > avail && fs > 16) { fs -= 2; ctx.font = 'bold ' + fs + 'px ' + FONT; }
-      ctx.fillStyle = '#f4e7c6';
+      ctx.fillStyle = hx(0xf4e7c6);
       ctx.fillText(sg.text, cw / 2, chh * 0.66);
     } else {
       let fs = Math.round(chh * 0.56);
@@ -2521,14 +2526,14 @@
   function paintBoard(day) {
     const ctx = BOARD_CANVAS.getContext('2d'), W = 1024, Hh = 512;
     const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
-    ctx.fillStyle = '#c99a66'; ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = hx(0xc99a66); ctx.fillRect(0, 0, W, Hh);
     // 코르크 점무늬
     for (let i = 0; i < 900; i++) {
-      ctx.fillStyle = i % 2 ? 'rgba(120,80,40,0.18)' : 'rgba(255,235,200,0.16)';
+      ctx.fillStyle = i % 2 ? hx(0x785028, 0.18) : hx(0xffebc8, 0.16);
       ctx.fillRect((i * 97) % W, (i * 53 + (i >> 3) * 7) % Hh, 3, 3);
     }
-    ctx.fillStyle = '#4a2f1d'; ctx.fillRect(0, 0, W, 64);
-    ctx.fillStyle = '#f4e7c6'; ctx.font = 'bold 38px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = hx(0x4a2f1d); ctx.fillRect(0, 0, W, 64);
+    ctx.fillStyle = hx(0xf4e7c6); ctx.font = 'bold 38px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('알림판', W / 2, 33);
     const meme = memeOfDay(day)[0];
     POSTERS.forEach(function (ps, i) {
@@ -2546,12 +2551,12 @@
       const pw = POSTER_W, ph = POSTER_H;
       const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      if (shadow) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph); }
-      ctx.fillStyle = '#fffaf0'; ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
+      if (shadow) { ctx.fillStyle = hx(0x000000, 0.18); ctx.fillRect(-pw / 2 + 6, -ph / 2 + 8, pw, ph); }
+      ctx.fillStyle = hx(0xfffaf0); ctx.fillRect(-pw / 2, -ph / 2, pw, ph);
       ctx.fillStyle = ps.color; ctx.fillRect(-pw / 2, -ph / 2, pw, 84);
-      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 34px ' + FONT;
+      ctx.fillStyle = hx(0xffffff); ctx.font = 'bold 34px ' + FONT;
       ctx.fillText(ps.title, 0, -ph / 2 + 44);
-      ctx.fillStyle = '#2a2723';
+      ctx.fillStyle = hx(0x2a2723);
       const lines = ps.kind === 'lecture' ? [ps.lines[0], ps.lines[1], '\u201c' + meme + '\u201d'] : ps.lines;
       lines.forEach(function (t, k) {
         const big = (ps.kind === 'herb' && k === 0) || (ps.kind === 'lecture' && k === 2) || (ps.kind === 'devlog' && k === 0);
@@ -2561,7 +2566,7 @@
         ctx.fillText(t, 0, -ph / 2 + (ps.kind === 'devlog' ? 140 + k * 62 : 150 + k * 70) + (big ? 6 : 0));
       });
       // 압정
-      ctx.fillStyle = ['#d0453a', '#3a7bd0', '#e0b020', '#3aa070'][i];
+      ctx.fillStyle = [hx(0xd0453a), hx(0x3a7bd0), hx(0xe0b020), hx(0x3aa070)][i];
       ctx.beginPath(); ctx.arc(0, -ph / 2 + 14, 9, 0, Math.PI * 2); ctx.fill();
   }
   function paintBoardTex() {
@@ -2589,20 +2594,20 @@
     posterCanvas.width = W; posterCanvas.height = Hh;
     const ctx = posterCanvas.getContext('2d');
     const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
-    ctx.fillStyle = '#fffaf0'; ctx.fillRect(0, 0, W, Hh);
-    ctx.fillStyle = '#3a6f8f'; ctx.fillRect(0, 0, W, 130);
+    ctx.fillStyle = hx(0xfffaf0); ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = hx(0x3a6f8f); ctx.fillRect(0, 0, W, 130);
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 44px ' + FONT; ctx.fillText('개발일지', 32, 52);
+    ctx.fillStyle = hx(0xffffff); ctx.font = 'bold 44px ' + FONT; ctx.fillText('개발일지', 32, 52);
     ctx.font = '26px ' + FONT; ctx.fillText('버전 ' + DEVLOG.version + '  ·  ' + DEVLOG.date, 32, 100);
-    ctx.fillStyle = '#2a2723'; ctx.font = 'bold 26px ' + FONT; ctx.fillText('오늘 바뀐 것', 32, 168);
+    ctx.fillStyle = hx(0x2a2723); ctx.font = 'bold 26px ' + FONT; ctx.fillText('오늘 바뀐 것', 32, 168);
     ctx.font = '24px ' + FONT;
     DEVLOG.items.forEach(function (t, k) {
       const y = 214 + k * line;
-      ctx.fillStyle = '#3a6f8f'; ctx.beginPath(); ctx.arc(42, y, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2a2723'; ctx.fillText(t, 60, y);
+      ctx.fillStyle = hx(0x3a6f8f); ctx.beginPath(); ctx.arc(42, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hx(0x2a2723); ctx.fillText(t, 60, y);
     });
     let y = 214 + DEVLOG.items.length * line + 30;
-    ctx.fillStyle = '#8a837a'; ctx.font = 'bold 22px ' + FONT; ctx.fillText('지난 버전', 32, y);
+    ctx.fillStyle = hx(0x8a837a); ctx.font = 'bold 22px ' + FONT; ctx.fillText('지난 버전', 32, y);
     ctx.font = '21px ' + FONT;
     DEVLOG.before.forEach(function (t, k) { ctx.fillText(t, 32, y + 38 + k * 36); });
   }
@@ -2638,26 +2643,26 @@
   function paintQueueBoard() {
     const ctx = QB_CANVAS.getContext('2d'), W = 768, Hh = 512;
     const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
-    ctx.fillStyle = '#fbf6ea'; ctx.fillRect(0, 0, W, Hh);
-    ctx.fillStyle = '#2e6b55'; ctx.fillRect(0, 0, W, 84);
-    ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillStyle = hx(0xfbf6ea); ctx.fillRect(0, 0, W, Hh);
+    ctx.fillStyle = hx(0x2e6b55); ctx.fillRect(0, 0, W, 84);
+    ctx.fillStyle = hx(0xffffff); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
     ctx.font = 'bold 44px ' + FONT; ctx.fillText('진료명단', W / 2, 44);
     ctx.textAlign = 'left';
     if (!QUEUE.length) {
-      ctx.fillStyle = '#8a837a'; ctx.font = '34px ' + FONT; ctx.textAlign = 'center';
+      ctx.fillStyle = hx(0x8a837a); ctx.font = '34px ' + FONT; ctx.textAlign = 'center';
       ctx.fillText('기다리는 환자가 없어요', W / 2, 290);
     }
     QUEUE.slice(0, 7).forEach(function (e, i) {
       const y = 128 + i * 54, st = statusOf(e);
-      ctx.fillStyle = i % 2 ? '#f3ecdc' : '#fbf6ea'; ctx.fillRect(16, y - 26, W - 32, 52);
-      ctx.fillStyle = '#2a2723'; ctx.font = 'bold 32px ' + FONT; ctx.textAlign = 'left';
+      ctx.fillStyle = i % 2 ? hx(0xf3ecdc) : hx(0xfbf6ea); ctx.fillRect(16, y - 26, W - 32, 52);
+      ctx.fillStyle = hx(0x2a2723); ctx.font = 'bold 32px ' + FONT; ctx.textAlign = 'left';
       ctx.fillText((i + 1) + '.  ' + e.name + roomLabel(e), 36, y);
       ctx.textAlign = 'right';
-      ctx.fillStyle = st === '부재중' ? '#a0603a' : st === '대기중' ? '#2e6b55' : '#5d5aa0';
+      ctx.fillStyle = st === '부재중' ? hx(0xa0603a) : st === '대기중' ? hx(0x2e6b55) : hx(0x5d5aa0);
       ctx.font = 'bold 30px ' + FONT;
       ctx.fillText(st, W - 36, y);
     });
-    if (QUEUE.length > 7) { ctx.fillStyle = '#8a837a'; ctx.font = '24px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('외 ' + (QUEUE.length - 7) + '명', W / 2, Hh - 22); }
+    if (QUEUE.length > 7) { ctx.fillStyle = hx(0x8a837a); ctx.font = '24px ' + FONT; ctx.textAlign = 'center'; ctx.fillText('외 ' + (QUEUE.length - 7) + '명', W / 2, Hh - 22); }
     gl.bindTexture(gl.TEXTURE_2D, qbTex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, QB_CANVAS);
@@ -2690,9 +2695,9 @@
     const fs = Math.min(100, Math.floor(100 * 224 / ctx.measureText(text).width));
     ctx.font = '900 ' + fs + 'px' + FAM;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = '#fbf6ea';
+    ctx.lineJoin = 'round'; ctx.lineWidth = 10; ctx.strokeStyle = hx(0xfbf6ea);
     ctx.strokeText(text, 128, 58);
-    ctx.fillStyle = '#2f4a6b';
+    ctx.fillStyle = hx(0x2f4a6b);
     ctx.fillText(text, 128, 58);
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
@@ -4485,7 +4490,7 @@
       p.fxKind = want;
       p.fx.className = 'emo-fx is-' + want;
       p.fx.textContent = '';
-      (want === 'what' ? ['?'] : ['💗', '💗', '💗', '💗', '💗']).forEach(function (t) { const sp = document.createElement('span'); sp.textContent = t; p.fx.appendChild(sp); });
+      (want === 'what' ? ['?'] : ['ㅎ', 'ㅎ', 'ㅎ', 'ㅎ', 'ㅎ']).forEach(function (t) { const sp = document.createElement('span'); sp.textContent = t; p.fx.appendChild(sp); });
     }
     placeTag(p.fx, vp, [p.x, p.lie ? p.lieY + 1.1 : p.y + (p.sit > 0.5 ? 2.05 : 2.5), p.z], 1);
   }
