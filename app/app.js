@@ -627,9 +627,12 @@
     const R = window.RobinApp || {};
     let u = null;
     try { u = typeof R.user === 'function' ? R.user() : (R.user || R.me || null); } catch (e) { u = null; }
-    const name = (u && (u.name || u.nickname || u.displayName)) || '사용자명';
-    const raw = String((u && (u.role || u.type || u.memberType || u.job)) || flag('role') || (u ? '' : '한의사'));
-    const role = /학생|student/i.test(raw) ? '한의대생' : /한의사|doctor|kmd|원장/i.test(raw) ? '한의사' : '';
+    // 로빈이 아직 회원 이름을 넘겨주지 않아요(user.name 받기 기능 꺼짐). 그 전까지는 신분 없이 '나'라고만 써요.
+    const name = (u && (u.name || u.nickname || u.displayName)) || '';
+    if (!name) return { site, back: site === 'AJAD' ? 'AJ' : 'KMCA', name: '나' };
+    const raw = String((u && (u.role || u.type || u.memberType || u.job)) || flag('role') || '');
+    // 로빈 회원 등급(core.js ROLE_KO): student=학생 → 한의대생, regular · associate · admin → 한의사, trainee · guest 는 신분 없이
+    const role = /학생|student/i.test(raw) ? '한의대생' : /한의사|doctor|kmd|원장|regular|associate|admin|정회원|준회원/i.test(raw) ? '한의사' : '';
     return { site, back: site === 'AJAD' ? 'AJ' : 'KMCA', name: role ? role + ' ' + name : name };
   })();
   let PLAYER_NAME = IDENTITY.name; // 서버판에서는 서버가 확인한 이름으로 바꿔요 (MetaClinic.setMe)
