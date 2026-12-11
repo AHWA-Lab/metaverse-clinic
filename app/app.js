@@ -3797,6 +3797,21 @@
   })();
   function toggleInv(on) { inv.hidden = on == null ? !inv.hidden : !on; if (!inv.hidden) { hideHint(); releaseForUi(); } }
   document.getElementById('invClose').addEventListener('click', function () { this.blur(); toggleInv(false); });
+  // Esc 메뉴: 아직 계속하기 · 뒤로 가기(닫기)만 돼요. 나머지는 준비 중
+  const gameMenu = document.getElementById('gameMenu'), menuNote = document.getElementById('menuNote');
+  function toggleMenu(on) {
+    gameMenu.hidden = on == null ? !gameMenu.hidden : !on;
+    menuNote.textContent = '';
+    if (!gameMenu.hidden) { hideHint(); releaseForUi(); }
+  }
+  gameMenu.addEventListener('click', function (e) {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    b.blur();
+    const act = b.dataset.act;
+    if (act === 'resume' || act === 'back') toggleMenu(false);
+    else menuNote.textContent = b.textContent + ' 은(는) 준비 중이에요';
+  });
 
   // 키보드를 누르면 터치 손잡이 · 버튼을 숨기고 키 안내를 보여요. 화면을 터치하면 다시 손잡이를 보여요
   const stageEl = document.getElementById('stage');
@@ -3810,7 +3825,7 @@
   }, true);
   // 마우스 가두기: 감정 · 가방 · 포스터 창이 열려 있으면 안 가둬요. 막힌 곳(일부 iframe 등)은 조용히 넘어가요
   let uiRelease = false;
-  function uiOpenNow() { return wheelOpen() || !inv.hidden || !posterView.hidden; }
+  function uiOpenNow() { return wheelOpen() || !inv.hidden || !posterView.hidden || !gameMenu.hidden; }
   function tryLock() {
     if (lockedNow() || uiOpenNow() || !canvas.requestPointerLock) return;
     try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(function () { /* 무시 */ }); } catch (er) { /* 무시 */ }
@@ -3821,14 +3836,16 @@
     uiRelease = true;
     try { document.exitPointerLock(); } catch (er) { uiRelease = false; }
   }
-  // 터치 모드로: 손잡이를 다시 보이고 마우스를 풀어 줘요
-  function toTouchMode() {
-    stageEl.classList.remove('is-kb');
-    try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (er) { /* 무시 */ }
-  }
   // F: 전체 화면 켜고 끄기 (막힌 곳에서는 조용히 넘어가요)
   const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  let fsByKey = 0, menuAutoT = 0;
+  // 브라우저가 Esc 를 먼저 써서(마우스 고정 · 전체 화면 풀기) 키가 안 올 때도 메뉴를 열어요
+  function menuFromBrowserEsc() {
+    if (!gameMenu.hidden || uiOpenNow()) return;
+    toggleMenu(true); menuAutoT = performance.now();
+  }
   function toggleFullscreen() {
+    fsByKey = performance.now();
     try {
       if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
       const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -3836,12 +3853,11 @@
       if (r && r.catch) r.catch(function () { note('여기서는 전체 화면을 쓸 수 없어요'); });
     } catch (er) { note('여기서는 전체 화면을 쓸 수 없어요'); }
   }
-  // 브라우저가 Esc 를 먼저 써서(전체 화면 · 마우스 고정 풀기) 키가 안 올 때도 터치 모드로 바꿔요
-  document.addEventListener('fullscreenchange', function () { if (!fsEl()) toTouchMode(); });
+  document.addEventListener('fullscreenchange', function () { if (!fsEl() && performance.now() - fsByKey > 600) menuFromBrowserEsc(); });
   document.addEventListener('pointerlockchange', function () {
     if (document.pointerLockElement) return;
     if (uiRelease) { uiRelease = false; return; }
-    stageEl.classList.remove('is-kb');
+    menuFromBrowserEsc();
   });
   window.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') stageEl.classList.remove('is-kb');
@@ -3850,10 +3866,11 @@
     if (e.code === 'Backquote') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
     if (e.code === 'KeyI' && !e.repeat) { toggleInv(); return; }
     if (e.code === 'Escape') {
+      // 열린 창이 있으면 닫고, 없으면 메뉴를 열고 닫아요
+      if (performance.now() - menuAutoT < 300) return; // 방금 브라우저 Esc 로 열린 메뉴
       if (wheelOpen()) toggleWheel(false);
-      if (!inv.hidden) toggleInv(false);
-      else if (fsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (er) { /* 무시 */ } }
-      toTouchMode();
+      else if (!inv.hidden) toggleInv(false);
+      else toggleMenu();
       return;
     }
     if (e.code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
