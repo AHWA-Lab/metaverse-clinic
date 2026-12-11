@@ -667,7 +667,7 @@
   const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
   const QBOARD = { x: -4.66, z: -17.4, w: 2.4, y0: 1.35, y1: 2.95 }; // 대청 서쪽 벽, 대청 쪽을 봐요
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
-  const BOARD = { x: 2.4, z: 15.6, w: 2.8, y0: 0.95, y1: 2.35 }; // 자갈길(서쪽)을 바라봐요, z 방향으로 길어요
+  const BOARD = { x: 4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 북쪽(마당 · 안채 쪽)을 바라봐요, x 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
     { kind: 'lecture', title: '오늘의 밈 강의', color: hx(0x2e6b55), lines: ['매일 새 밈을 골라요', '오늘의 밈'] },
@@ -1498,16 +1498,16 @@
 
     /* ==== 알림판 (대문 안 오른쪽) ==== */
     (function () {
-      const B = BOARD, z0 = B.z - B.w / 2, z1 = B.z + B.w / 2;
-      [z0 - 0.12, z1 + 0.12].forEach(function (z) {
-        cyl(b, B.x + 0.05, 1.3, z, 0.09, 2.6, C.wood);
-        cyl(b, B.x + 0.05, 0.08, z, 0.16, 0.16, C.stoneDark);
-        addBlock(B.x - 0.09, B.x + 0.19, z - 0.14, z + 0.14);
+      const B = BOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2;
+      [x0 - 0.12, x1 + 0.12].forEach(function (x) {
+        cyl(b, x, 1.3, B.z + 0.05, 0.09, 2.6, C.wood);
+        cyl(b, x, 0.08, B.z + 0.05, 0.16, 0.16, C.stoneDark);
+        addBlock(x - 0.14, x + 0.14, B.z - 0.09, B.z + 0.19);
       });
-      boxUp(b, B.x, B.x + 0.1, z0 - 0.08, z1 + 0.08, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
-      boxUp(b, B.x - 0.01, B.x + 0.09, z0 - 0.04, z1 + 0.04, B.y0 - 0.04, B.y0, C.wood);
-      addBlock(B.x - 0.03, B.x + 0.12, z0, z1);
-      addRoof(b, { axis: 'z', cx: B.x + 0.05, cz: B.z, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
+      boxUp(b, x0 - 0.08, x1 + 0.08, B.z, B.z + 0.1, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
+      boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.01, B.z + 0.09, B.y0 - 0.04, B.y0, C.wood);
+      addBlock(x0, x1, B.z - 0.03, B.z + 0.12);
+      addRoof(b, { axis: 'x', cx: B.x, cz: B.z + 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
     })();
 
     /* ==== 마당 ==== */
@@ -2633,10 +2633,11 @@
   paintBoard(kstDay());
   // 알림판 포스터: 상호작용하면 화면에 크게 보여 줘요
   const POSTER_SPOTS = POSTERS.map(function (ps, i) {
-    const B = BOARD, za = B.z - B.w / 2;
-    const zc = za + (POSTER_CX(i) / 1024) * B.w, hz = (POSTER_W * POSTER_S / 1024) * B.w / 2;
+    // 북쪽을 보니 보는 사람 왼쪽(그림 왼쪽)이 큰 x
+    const B = BOARD, xa = B.x + B.w / 2;
+    const xc = xa - (POSTER_CX(i) / 1024) * B.w, hx = (POSTER_W * POSTER_S / 1024) * B.w / 2;
     const yc = B.y0 + (1 - POSTER_CY / 512) * (B.y1 - B.y0), hy = (POSTER_H * POSTER_S / 512) * (B.y1 - B.y0) / 2;
-    return { i, box: [B.x - 0.12, B.x + 0.02, yc - hy, yc + hy, zc - hz, zc + hz] };
+    return { i, box: [xc - hx, xc + hx, yc - hy, yc + hy, B.z - 0.12, B.z + 0.02] };
   });
   const posterView = document.getElementById('posterView'), posterCanvas = document.getElementById('posterCanvas');
   function drawDevlog() {
@@ -2681,6 +2682,7 @@
   /* ---- 홍보 배너 (서버판에서만 net.js 가 MetaClinic.addPromo 로 넣어요. 로빈판에는 없어요) ----
    * 땅에 세운 엑스배너처럼 서 있는 그림 한 장. 상호작용하면 크게 보이고, 단추를 누르면 링크를 열어요(여는 일은 넣은 쪽이 맡아요). */
   const PROMOS = [];
+  let hallSlot = 0; // 강의동 벽 포스터 자리 (MetaClinic.addPromo spot 'hall')
   const posterLink = document.getElementById('posterLink');
   let promoOpen = null;
   function addPromo(o) {
@@ -2700,15 +2702,19 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    // 앞면: +z 를 보면 보는 사람 오른쪽이 큰 x, -z 면 반대. 뒷면은 같은 그림을 뒤집어 붙여요(양면)
-    const a = face === '+z' ? x - w / 2 : x + w / 2, b = face === '+z' ? x + w / 2 : x - w / 2, e = face === '+z' ? 0.01 : -0.01;
-    const pos = [a, y0, z + e, b, y0, z + e, b, y1, z + e, a, y0, z + e, b, y1, z + e, a, y1, z + e,
-      b, y0, z - e, a, y0, z - e, a, y1, z - e, b, y0, z - e, a, y1, z - e, b, y1, z - e];
+    // 앞면 방향(face)의 보는 사람 오른쪽: +z → +x, -z → -x, +x → -z, -x → +z. 뒷면은 같은 그림을 뒤집어 붙여요(양면)
+    const R = { '+z': [1, 0], '-z': [-1, 0], '+x': [0, -1], '-x': [0, 1] }[face] || [1, 0];
+    const N = { '+z': [0, 1], '-z': [0, -1], '+x': [1, 0], '-x': [-1, 0] }[face] || [0, 1];
+    const P = (s, f) => [x + R[0] * s * w / 2 + N[0] * f, z + R[1] * s * w / 2 + N[1] * f];
+    const aF = P(-1, 0.01), bF = P(1, 0.01), aB = P(-1, -0.01), bB = P(1, -0.01);
+    const pos = [aF[0], y0, aF[1], bF[0], y0, bF[1], bF[0], y1, bF[1], aF[0], y0, aF[1], bF[0], y1, bF[1], aF[0], y1, aF[1],
+      bB[0], y0, bB[1], aB[0], y0, aB[1], aB[0], y1, aB[1], bB[0], y0, bB[1], aB[0], y1, aB[1], bB[0], y1, bB[1]];
+    const alongX = N[0] === 0;
     const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
     const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
     const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
     PROMOS.push({ img, tex, pos: pb, uv: ub, x, z, title: String(o.title || '홍보'), button: String(o.button || '자세히 보기'), open: o.open,
-      box: [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] });
+      box: alongX ? [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] : [x - 0.15, x + 0.15, y0, y1, z - w / 2, z + w / 2] });
   }
   function openPromo(pr) {
     const W = 580, Hh = Math.round(W * pr.img.height / pr.img.width);
@@ -2723,11 +2729,11 @@
   }
   if (posterLink) posterLink.addEventListener('click', function () { this.blur(); if (promoOpen && typeof promoOpen.open === 'function') promoOpen.open(); });
   const BOARD_GEO = (function () {
-    // 서쪽(-x)을 보니 보는 사람 오른쪽이 큰 z
-    const B = BOARD, za = B.z - B.w / 2, zb = B.z + B.w / 2, x = B.x - 0.012;
+    // 북쪽(-z)을 보니 보는 사람 오른쪽이 작은 x
+    const B = BOARD, xa = B.x + B.w / 2, xb = B.x - B.w / 2, z = B.z - 0.012;
     const pb = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, pb);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x, B.y0, za, x, B.y0, zb, x, B.y1, zb, x, B.y0, za, x, B.y1, zb, x, B.y1, za]), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([xa, B.y0, z, xb, B.y0, z, xb, B.y1, z, xa, B.y0, z, xb, B.y1, z, xa, B.y1, z]), gl.STATIC_DRAW);
     const ub = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, ub);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW);
@@ -4691,6 +4697,26 @@
     return [((x / w) * 0.5 + 0.5) * (W / DPR), ((-y / w) * 0.5 + 0.5) * (H / DPR)];
   }
 
+  // 이름표가 벽 너머에 있으면 숨겨요. 눈 → 이름표 사이를 벽(camWalls)으로 재고, 0.2초마다 다시 재요
+  const TAG_SEEN = new WeakMap();
+  function tagSeen(el, pos) {
+    const now = performance.now(), c = TAG_SEEN.get(el);
+    if (c && now - c.t < 200) return c.v;
+    const e = view.eye || pos, d = Math.hypot(pos[0] - e[0], pos[1] - e[1], pos[2] - e[2]), n = Math.ceil(d / 0.25);
+    let v = true;
+    for (let i = 1; i < n && v; i++) {
+      const t = i / n;
+      if (d * (1 - t) < 0.4) break;
+      const x = e[0] + (pos[0] - e[0]) * t, y = e[1] + (pos[1] - e[1]) * t, z = e[2] + (pos[2] - e[2]) * t;
+      for (let k = 0; k < camWalls.length; k++) {
+        const w = camWalls[k];
+        if (x > w.x0 && x < w.x1 && z > w.z0 && z < w.z1 && y > w.y0 && y < w.y1) { v = false; break; }
+      }
+    }
+    TAG_SEEN.set(el, { t: now - Math.random() * 60, v });
+    return v;
+  }
+  function placeTagSeen(el, vp, pos, opacity) { placeTag(el, vp, pos, opacity > 0.02 && tagSeen(el, pos) ? opacity : 0); }
   function placeTag(el, vp, pos, opacity) {
     const s = opacity > 0.02 ? project(vp, pos) : null;
     if (!s) {
@@ -4712,7 +4738,7 @@
       p.fx.textContent = '';
       (want === 'what' ? ['?'] : ['ㅎ', 'ㅎ', 'ㅎ', 'ㅎ', 'ㅎ']).forEach(function (t) { const sp = document.createElement('span'); sp.textContent = t; p.fx.appendChild(sp); });
     }
-    placeTag(p.fx, vp, [p.x, p.lie ? p.lieY + 1.1 : p.y + (p.sit > 0.5 ? 2.05 : 2.5), p.z], 1);
+    (p === player ? placeTag : placeTagSeen)(p.fx, vp, [p.x, p.lie ? p.lieY + 1.1 : p.y + (p.sit > 0.5 ? 2.05 : 2.5), p.z], 1);
   }
   function placeTags(vp) {
     updateTarget();
@@ -4732,18 +4758,18 @@
       placeTag(bubble, vp, [n.x, top + 0.35, n.lie ? n.z - 1.5 : n.z], 1);
     } else bubble.style.opacity = '0';
     remoteList.forEach(function (p) {
-      placeTag(p.tag, vp, [p.x, (p.lie ? p.lieY + 0.75 : p.y + (p.sit > 0.5 ? 1.7 : 2.1)), p.z], Math.hypot(p.x - player.x, p.z - player.z) < 30 ? 1 : 0);
+      placeTagSeen(p.tag, vp, [p.x, (p.lie ? p.lieY + 0.75 : p.y + (p.sit > 0.5 ? 1.7 : 2.1)), p.z], Math.hypot(p.x - player.x, p.z - player.z) < 30 ? 1 : 0);
     });
     placeTag(playerTag, vp, [player.x, (player.lie ? player.lieY + 0.75 : player.y + (player.sit > 0.5 ? 1.7 : 2.1)), player.z], useTarget || (bubbleOf && performance.now() < bubbleUntil) ? 0.55 : 1);
     if (player.spot && player.spot.kind === 'lie' && player.lieTime > 10) {
       const hx = -Math.sin(player.yaw), hz = -Math.cos(player.yaw);
       placeTag(zzz, vp, [player.x + hx * 1.45, player.lieY + 0.55, player.z + hz * 1.45], clamp(player.lieTime - 10, 0, 1));
     } else zzz.style.opacity = '0';
-    placeTag(lecturerTag, vp, [35 + HDX, 3.05, -17.7], LECTURE_HALL ? clamp((16 - Math.hypot(35 + HDX - player.x, -17.7 - player.z)) / 4, 0, 1) : 0);
+    placeTagSeen(lecturerTag, vp, [35 + HDX, 3.05, -17.7], LECTURE_HALL ? clamp((16 - Math.hypot(35 + HDX - player.x, -17.7 - player.z)) / 4, 0, 1) : 0);
     [nurse].forEach(function (n) {
       const d = Math.hypot(n.x - player.x, n.z - player.z);
       const headY = n.y - n.sit * 0.24 + 1.95;
-      placeTag(n.tag, vp, [n.x, headY, n.z], clamp((16 - d) / 4, 0, 1));
+      placeTagSeen(n.tag, vp, [n.x, headY, n.z], clamp((16 - d) / 4, 0, 1));
     });
   }
 
@@ -4995,6 +5021,13 @@
     // 홍보 배너 { image, x, z, w, face, title, button, open }. 대문 앞 자리는 spot: 'gateLeft' · 'gateRight'
     addPromo: function (o) {
       const SP = { gateLeft: { x: -2.7, z: FENCE.z1 + 1.1 }, gateRight: { x: 2.7, z: FENCE.z1 + 1.1 } };
+      // 강의동 좌우 벽: 왼쪽 · 오른쪽 번갈아, 앞(무대)쪽부터 걸어요. 객석 계단 높이에 맞춰 띄워요
+      if (o && o.spot === 'hall') {
+        if (!LECTURE_HALL || hallSlot >= 6) return;
+        const i = hallSlot++, side = i % 2, row = Math.floor(i / 2), z = -10.5 + row * 5;
+        const k = Math.max(0, Math.min(HALL.rows - 1, Math.floor((z - HALL.row0) / HALL.rowD)));
+        SP.hall = { x: side ? HALL.x1 - 0.2 - 0.14 : HALL.x0 + 0.2 + 0.14, z, face: side ? '-x' : '+x', y0: HALL.low + (k + 1) * HALL.rowH + 1.3 };
+      }
       const q = Object.assign({}, SP[o && o.spot] || {});
       Object.keys(o || {}).forEach(function (k) { if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; });
       addPromo(q);

@@ -4,6 +4,7 @@
 //   lib/ws.mjs      웹소켓 연결
 //   lib/room.mjs    함께 접속 중계
 //   lib/identity.mjs 사이트 · 이름 정하기 (AJAD · 로빈 · 일반)
+//   lib/events.mjs  로빈 접수 중 강의 포스터 (강의동 벽)
 // 실행: node server/server.mjs
 import http from 'node:http';
 import { loadConfig } from './lib/config.mjs';
@@ -11,16 +12,19 @@ import { createStatic } from './lib/static.mjs';
 import { accept } from './lib/ws.mjs';
 import { createRoom } from './lib/room.mjs';
 import { createIdentity } from './lib/identity.mjs';
+import { createEvents } from './lib/events.mjs';
 
 const cfg = loadConfig();
 const log = (s) => console.log(new Date().toISOString() + ' ' + s);
 const identity = createIdentity(cfg);
 const files = createStatic(cfg, log, identity.frameAncestors());
 const room = createRoom(cfg, identity);
+const events = createEvents(log, files.SEC);
 
 const server = http.createServer((req, res) => {
   const u = req.url.split('?')[0];
   if (u === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain', 'Cache-Control': 'no-store' }); res.end(`ok ${room.size()} ${JSON.stringify(room.bySite())}\n`); return; }
+  if (events.handle(req, res)) return;
   if (!files.handle(req, res)) { res.writeHead(404, files.SEC); res.end(); }
 });
 server.on('upgrade', (req, sock) => {

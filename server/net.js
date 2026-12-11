@@ -65,10 +65,26 @@
       });
     }).catch(function () { /* 홍보 없음 */ });
   }
+  // 로빈 접수 중 강의 포스터: 강의동 좌우 벽에 걸고, 누르면 신청 화면을 열어요
+  function loadEvents(api) {
+    if (!api.addPromo || typeof fetch !== 'function') return;
+    fetch('events.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      ((d && d.items) || []).forEach(function (it) {
+        if (!it || !it.img || !/^https:\/\/kmca\.io\/events\//.test(String(it.url || ''))) return;
+        const img = new Image();
+        img.onload = function () {
+          api.addPromo({ image: img, spot: 'hall', w: 1.7, title: it.title, button: '신청하기',
+            open: function () { window.open(it.url, '_blank', 'noopener'); } });
+        };
+        img.src = it.img;
+      });
+    }).catch(function () { /* 강의 없음 */ });
+  }
   function start() {
     mc = window.MetaClinic;
     if (!mc) return setTimeout(start, 200);
     loadPromos(mc);
+    loadEvents(mc);
     // 끊길 때 지울 수 있게 넣은 id 를 기억해요
     const ids = window.__mcIds = new Set();
     const add = mc.add, remove = mc.remove;
