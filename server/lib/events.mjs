@@ -4,7 +4,7 @@
 // 으로 내줘요. 브라우저는 우리 서버에서만 받으니 바깥 주소 · CORS 걱정이 없어요.
 const BASE = 'https://kmca.io';
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };
-const MAX = 6, EVERY = 30 * 60 * 1000, MAX_BYTES = 6 * 1024 * 1024;
+const MAX = 4, EVERY = 30 * 60 * 1000, MAX_BYTES = 6 * 1024 * 1024;
 
 export function createEvents(log = console.log, SEC = {}) {
   let list = [], posters = new Map(), json = Buffer.from('{"items":[]}');

@@ -667,6 +667,8 @@
   const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
   const QBOARD = { x: -4.66, z: -17.4, w: 2.4, y0: 1.35, y1: 2.95 }; // 대청 서쪽 벽, 대청 쪽을 봐요
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
+  // 강의 게시판: 강의동 입구(남쪽) 맞은편 남쪽 담장 앞, 북쪽(강의동)을 봐요. 로빈 접수 중 강의 포스터를 걸어요
+  const LBOARD = { x: -35, z: 17.0, w: 7.6, y0: 0.55, y1: 3.0 };
   const BOARD = { x: 4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 북쪽(마당 · 안채 쪽)을 바라봐요, x 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
@@ -1508,6 +1510,22 @@
       boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.01, B.z + 0.09, B.y0 - 0.04, B.y0, C.wood);
       addBlock(x0, x1, B.z - 0.03, B.z + 0.12);
       addRoof(b, { axis: 'x', cx: B.x, cz: B.z + 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
+    })();
+
+    /* ==== 강의 게시판 (강의동 입구 맞은편 담장 앞) ==== */
+    if (LECTURE_HALL) (function () {
+      const L = LBOARD, x0 = L.x - L.w / 2, x1 = L.x + L.w / 2, top = L.y1 + 0.55;
+      [x0 - 0.12, x1 + 0.12].forEach(function (x) {
+        cyl(b, x, top / 2, L.z + 0.05, 0.1, top, C.wood);
+        cyl(b, x, 0.08, L.z + 0.05, 0.17, 0.16, C.stoneDark);
+        addBlock(x - 0.15, x + 0.15, L.z - 0.1, L.z + 0.2);
+      });
+      boxUp(b, x0 - 0.08, x1 + 0.08, L.z, L.z + 0.1, L.y0 - 0.08, L.y1 + 0.08, C.woodDark);
+      boxUp(b, x0, x1, L.z - 0.01, L.z, L.y0, L.y1, C.woodLight);
+      boxUp(b, x0 - 0.04, x1 + 0.04, L.z - 0.06, L.z + 0.09, L.y0 - 0.06, L.y0 - 0.01, C.wood);
+      addBlock(x0, x1, L.z - 0.03, L.z + 0.12);
+      hyunpan(b, '강의 안내', L.x, L.y1 + 0.27, L.z, '-z', 1.7, 0.32);
+      addRoof(b, { axis: 'x', cx: L.x, cz: L.z + 0.05, W: L.w + 0.8, D: 0.95, H: 0.3, base: top, lift: 0.12, thick: 0.08 });
     })();
 
     /* ==== 마당 ==== */
@@ -2682,7 +2700,7 @@
   /* ---- 홍보 배너 (서버판에서만 net.js 가 MetaClinic.addPromo 로 넣어요. 로빈판에는 없어요) ----
    * 땅에 세운 엑스배너처럼 서 있는 그림 한 장. 상호작용하면 크게 보이고, 단추를 누르면 링크를 열어요(여는 일은 넣은 쪽이 맡아요). */
   const PROMOS = [];
-  let hallSlot = 0; // 강의동 벽 포스터 자리 (MetaClinic.addPromo spot 'hall')
+  let hallSlot = 0; // 강의 게시판 포스터 자리 (MetaClinic.addPromo spot 'hall')
   const posterLink = document.getElementById('posterLink');
   let promoOpen = null;
   function addPromo(o) {
@@ -3742,7 +3760,7 @@
     if (e.pointerType === 'touch' || e.pointerType === 'pen') stageEl.classList.remove('is-kb');
   }, true);
   window.addEventListener('keydown', function (e) {
-    if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
+    if (e.code === 'Backquote') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
     if (e.code === 'KeyI' && !e.repeat) { toggleInv(); return; }
     if (e.code === 'Escape') {
       if (wheelOpen()) toggleWheel(false);
@@ -4977,20 +4995,51 @@
   function setRemote(id, st) {
     const p = REMOTES.get(id);
     if (!p || !Array.isArray(st) || st.length < 10) return;
-    const first = !p.want;
+    const first = !p.want, now = performance.now();
     p.want = st;
-    if (first) { p.x = st[0]; p.y = st[1]; p.z = st[2]; p.yaw = st[3]; }
+    if (first) { p.x = st[0]; p.y = st[1]; p.z = st[2]; p.yaw = st[3]; p.buf = []; p.iv = 110; }
+    // 받은 상태를 시간과 함께 쌓아 두고, 조금 늦은 시점을 두 상태 사이로 이어 그려요(끊김 · 순간이동 줄이기)
+    const buf = p.buf, last = buf[buf.length - 1];
+    if (last) {
+      const gap = now - last.t;
+      if (gap < 600) p.iv = p.iv * 0.85 + gap * 0.15;
+      // 한동안 가만히 있다가 움직이면, 바로 전 자리를 한 간격 전에 다시 넣어 거기서부터 이어요
+      else buf.push({ t: now - p.iv, s: last.s });
+    }
+    buf.push({ t: now, s: st });
+    while (buf.length > 24) buf.shift();
+  }
+  // 이어 그릴 위치 · 방향: 늦춘 시점 rt 를 사이에 둔 두 상태로 이어요. 새 상태가 늦으면 0.2초까지만 앞으로 미루어 그려요
+  function remotePose(p, now) {
+    const buf = p.buf || [], n = buf.length;
+    if (!n) return null;
+    const delay = clamp(p.iv * 2 + 50, 140, 450), rt = now - delay;
+    if (n === 1 || rt <= buf[0].t) return buf[0].s;
+    for (let i = n - 1; i > 0; i--) {
+      const a = buf[i - 1], b = buf[i];
+      if (rt >= a.t && rt <= b.t) {
+        const u = (rt - a.t) / Math.max(1, b.t - a.t), A = a.s, B = b.s;
+        if (Math.hypot(B[0] - A[0], B[2] - A[2]) > 8) return B; // 정문으로 같은 진짜 순간이동
+        let dy = B[3] - A[3]; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        return [lerp(A[0], B[0], u), lerp(A[1], B[1], u), lerp(A[2], B[2], u), A[3] + dy * u].concat(B.slice(4));
+      }
+    }
+    const a = buf[n - 2], b = buf[n - 1], A = a.s, B = b.s, span = Math.max(1, b.t - a.t);
+    const ex = Math.min(rt - b.t, 200) / span;
+    if (Math.hypot(B[0] - A[0], B[2] - A[2]) > 8 || B[6] < 0.05) return B;
+    return [B[0] + (B[0] - A[0]) * ex, B[1], B[2] + (B[2] - A[2]) * ex, B[3]].concat(B.slice(4));
   }
   function updateRemotes(dt) {
-    const k = 1 - Math.exp(-dt * 12);
+    const k = 1 - Math.exp(-dt * 12), kp = 1 - Math.exp(-dt * 30), now = performance.now();
     remoteList.forEach(function (p) {
       const s = p.want;
       if (!s) { p.hidden = true; return; }
       p.hidden = false;
-      p.x = lerp(p.x, s[0], k); p.y = lerp(p.y, s[1], k); p.z = lerp(p.z, s[2], k);
-      let dy = s[3] - p.yaw;
+      const q = remotePose(p, now) || s;
+      p.x = lerp(p.x, q[0], kp); p.y = lerp(p.y, q[1], kp); p.z = lerp(p.z, q[2], kp);
+      let dy = q[3] - p.yaw;
       dy = Math.atan2(Math.sin(dy), Math.cos(dy));
-      p.yaw += dy * k;
+      p.yaw += dy * kp;
       p.sit = lerp(p.sit, s[4], k);
       p.lie = s[5] > 0; p.lieY = s[5];
       p.walk = lerp(p.walk, s[6], k);
@@ -5021,12 +5070,12 @@
     // 홍보 배너 { image, x, z, w, face, title, button, open }. 대문 앞 자리는 spot: 'gateLeft' · 'gateRight'
     addPromo: function (o) {
       const SP = { gateLeft: { x: -2.7, z: FENCE.z1 + 1.1 }, gateRight: { x: 2.7, z: FENCE.z1 + 1.1 } };
-      // 강의동 좌우 벽: 왼쪽 · 오른쪽 번갈아, 앞(무대)쪽부터 걸어요. 객석 계단 높이에 맞춰 띄워요
+      // 강의 게시판: 가운데 두 칸부터, 다음은 바깥 두 칸 (최대 4장)
       if (o && o.spot === 'hall') {
-        if (!LECTURE_HALL || hallSlot >= 6) return;
-        const i = hallSlot++, side = i % 2, row = Math.floor(i / 2), z = -10.5 + row * 5;
-        const k = Math.max(0, Math.min(HALL.rows - 1, Math.floor((z - HALL.row0) / HALL.rowD)));
-        SP.hall = { x: side ? HALL.x1 - 0.2 - 0.14 : HALL.x0 + 0.2 + 0.14, z, face: side ? '-x' : '+x', y0: HALL.low + (k + 1) * HALL.rowH + 1.3 };
+        if (!LECTURE_HALL || hallSlot >= 4) return;
+        const off = [-0.95, 0.95, -2.85, 2.85][hallSlot++];
+        SP.hall = { x: LBOARD.x + off, z: LBOARD.z - 0.02, face: '-z', y0: LBOARD.y0 + 0.12, w: 1.6 };
+        o = Object.assign({}, o, { w: undefined });
       }
       const q = Object.assign({}, SP[o && o.spot] || {});
       Object.keys(o || {}).forEach(function (k) { if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; });

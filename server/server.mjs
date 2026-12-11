@@ -4,7 +4,7 @@
 //   lib/ws.mjs      웹소켓 연결
 //   lib/room.mjs    함께 접속 중계
 //   lib/identity.mjs 사이트 · 이름 정하기 (AJAD · 로빈 · 일반)
-//   lib/events.mjs  로빈 접수 중 강의 포스터 (강의동 벽)
+//   lib/events.mjs  로빈 접수 중 강의 포스터 (강의 게시판)
 // 실행: node server/server.mjs
 import http from 'node:http';
 import { loadConfig } from './lib/config.mjs';

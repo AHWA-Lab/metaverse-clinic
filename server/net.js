@@ -1,8 +1,8 @@
 // 함께 접속 (맥 미니 서버판에서만 붙어요. 로빈판 세 파일에는 없어요)
-// 서버 부하를 줄이려고: 바뀐 것만, 1초에 최대 8번, 숫자는 소수 둘째 자리까지만 보내요.
+// 서버 부하를 줄이려고: 바뀐 것만, 1초에 최대 10번, 숫자는 소수 둘째 자리까지만 보내요.
 (function () {
   'use strict';
-  const SEND_MS = 125;          // 보내는 간격
+  const SEND_MS = 100;          // 보내는 간격 (서버가 모아 보내는 간격 100ms 와 맞춰요)
   const IDLE_MS = 5000;         // 가만히 있어도 이만큼마다 한 번은 보내요(살아 있다는 표시)
   let mc = null, ws = null, me = null, lastSent = '', lastAt = 0, retry = 1000, timer = 0;
   // 서버 주소: <script src="net.js" data-server="wss://서버/ws"> 또는 window.MC_SERVER, 없으면 이 페이지의 서버
@@ -65,7 +65,7 @@
       });
     }).catch(function () { /* 홍보 없음 */ });
   }
-  // 로빈 접수 중 강의 포스터: 강의동 좌우 벽에 걸고, 누르면 신청 화면을 열어요
+  // 로빈 접수 중 강의 포스터: 강의동 입구 맞은편 강의 게시판에 걸고, 누르면 신청 화면을 열어요
   function loadEvents(api) {
     if (!api.addPromo || typeof fetch !== 'function') return;
     fetch('events.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
