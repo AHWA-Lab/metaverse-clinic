@@ -1972,7 +1972,9 @@
       if (p[3] != null) this.yaw = angleLerp(this.yaw, p[3], k);
       this.sit = lerp(this.sit, this.action === 'sit' ? 1 : 0, k);
       this.work = lerp(this.work, this.action === 'work' ? 1 : 0, k);
-      this.y = lerp(this.y, standAt(this.x, this.z, this.y - this.sit * 0.18) + this.sit * 0.18, k);
+      // 앉거나 일하는 동안은 도착한 바닥 높이에 고정해요 (매번 다시 재면 의자 · 책상 · 지붕으로 조금씩 올라가요)
+      if (this.baseY == null) this.baseY = heightAt(this.x, this.z, null, true);
+      this.y = lerp(this.y, this.baseY + this.sit * 0.18, k);
       return;
     }
     // 일어나고 나서 걸어요
@@ -1998,7 +2000,8 @@
     this.walk = lerp(this.walk, 1, k);
     this.phase += dt * this.speed * 5.2;
     // 벽 · 가구 윗면은 건너뛰고, 계단처럼 낮은 턱만 올라서요
-    this.y = lerp(this.y, standAt(this.x, this.z, this.y), 1 - Math.exp(-dt * 14));
+    this.baseY = standAt(this.x, this.z, this.y);
+    this.y = lerp(this.y, this.baseY, 1 - Math.exp(-dt * 14));
   };
 
   // 할 일을 골라(plan) 길찾기로 걸어가요. task = { x, z, yaw, action, wait, spot }
@@ -2015,13 +2018,15 @@
       if (t && t.yaw != null) this.yaw = angleLerp(this.yaw, t.yaw, k);
       this.sit = lerp(this.sit, this.action === 'sit' ? 1 : 0, k);
       this.work = lerp(this.work, this.action === 'work' ? 1 : 0, k);
-      this.y = lerp(this.y, standAt(this.x, this.z, this.y - this.sit * 0.18) + this.sit * 0.18, k);
+      // 앉거나 일하는 동안은 도착한 바닥 높이에 고정해요 (매번 다시 재면 의자 · 책상 · 지붕으로 조금씩 올라가요)
+      if (this.baseY == null) this.baseY = heightAt(this.x, this.z, null, true);
+      this.y = lerp(this.y, this.baseY + this.sit * 0.18, k);
       return;
     }
     if (this.lie) {
       this.lie = false; this.home = false; this.eyesShut = false; this.action = '';
       if (t.spot.occ === this) t.spot.occ = null;
-      this.x = t.spot.a[0]; this.z = t.spot.a[1]; this.y = heightAt(this.x, this.z, null, true);
+      this.x = t.spot.a[0]; this.z = t.spot.a[1]; this.y = this.baseY = heightAt(this.x, this.z, null, true);
     }
     if (this.sit > 0.05 || this.work > 0.05) {
       this.sit = lerp(this.sit, 0, k);
@@ -2042,7 +2047,8 @@
       }
       this.walk = lerp(this.walk, 1, k);
       this.phase += dt * this.speed * 5.2;
-      this.y = lerp(this.y, standAt(this.x, this.z, this.y), 1 - Math.exp(-dt * 14));
+      this.baseY = standAt(this.x, this.z, this.y);
+      this.y = lerp(this.y, this.baseY, 1 - Math.exp(-dt * 14));
     }
     if (!this.route.length) {
       const tk = this.task;
@@ -3601,7 +3607,7 @@
     pointerEnd(e);
     if (t && t.id === e.pointerId && t.far < 10 && performance.now() - t.t < 450) {
       // 마우스 왼쪽 클릭은 E 키와 같아요 (상호작용 또는 휘두르기)
-      if (e.pointerType === 'mouse') { if (e.button === 0) useNearest(); return; }
+      if (e.pointerType === 'mouse') { if (e.button === 0 && !lockedNow()) useNearest(); return; }
       const r = canvas.getBoundingClientRect();
       onTap(e.clientX - r.left, e.clientY - r.top);
     }
@@ -3619,7 +3625,10 @@
     cam.pitch = clamp(cam.pitch + my * 0.0035, -0.45, 1.35);
   });
   canvas.addEventListener('mousedown', function (e) {
-    if (e.button !== 0 || lockedNow() || !document.getElementById('stage').classList.contains('is-kb')) return;
+    if (e.button !== 0) return;
+    // 마우스를 가둔 동안은 누르는 즉시 상호작용 (E 키와 같아요)
+    if (lockedNow()) { useNearest(); return; }
+    if (!document.getElementById('stage').classList.contains('is-kb')) return;
     try { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(function () { /* 막힌 곳에서는 그냥 둬요 */ }); } catch (er) { /* 무시 */ }
   });
   function pinchDist() {
@@ -4069,7 +4078,7 @@
     const g = heightAt(player.x, player.z);
     const sp = kind === 'sit'
       ? { kind: 'sit', free: 'sit', floor: true, x: player.x, z: player.z, yaw: player.yaw, top: g + 0.05, base: g, a: [player.x, player.z] }
-      : { kind: 'lie', free: 'lie', x: player.x, z: player.z, yaw: player.yaw + Math.PI, top: g + 0.02, base: g, a: [player.x, player.z] };
+      : { kind: 'lie', free: 'lie', x: player.x, z: player.z, yaw: player.yaw, top: g + 0.02, base: g, a: [player.x, player.z] }; // 보던 방향 그대로 뒤로 누워요
     sitDown(sp);
   }
   function standUp() {
@@ -4232,9 +4241,11 @@
       if (sp.kind === 'lie') { if (!player.lieStart) player.lieStart = performance.now(); player.lieTime = (performance.now() - player.lieStart) / 1000; }
       else { player.lieStart = 0; player.lieTime = 0; }
       player.eyesShut = player.lieTime > 5 || (!!sp.med && player.sit > 0.8);
-      player.x = lerp(player.x, sp.x, ks);
-      player.z = lerp(player.z, sp.z, ks);
-      player.yaw = angleLerp(player.yaw, sp.yaw, ks);
+      // 누울 때는 누운 채 빙글 돌지 않게 자리 · 방향을 바로 맞춰요
+      const kp = sp.kind === 'lie' ? 1 : ks;
+      player.x = lerp(player.x, sp.x, kp);
+      player.z = lerp(player.z, sp.z, kp);
+      player.yaw = angleLerp(player.yaw, sp.yaw, kp);
       player.walk = lerp(player.walk, 0, k);
       if (sp.ride === 'stand') {
         player.cross = 0;
