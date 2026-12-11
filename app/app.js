@@ -3663,6 +3663,8 @@
       else { lastDashKey = e.code; lastDashT = now; }
     }
     if (e.code === 'KeyE' && !e.repeat) useNearest();
+    if (e.code === 'KeyC' && !e.repeat) floorRest('sit');
+    if (e.code === 'KeyZ' && !e.repeat) floorRest('lie');
     if (e.code === 'KeyR' && !e.repeat) {
       runToggle = !runToggle;
       note(runToggle ? '달리기로 바꿨어요. R 을 다시 누르면 걸어요' : '걷기로 바꿨어요');
@@ -3985,6 +3987,18 @@
     if (sp.ride === 'stand') note('그네를 타요. 점프하거나 움직이면 뛰어내려요');
     else if (sp.swing) note('흔들 그네에 앉았어요. 움직이면 일어나요');
     else note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
+  }
+  // 아무 데서나 바닥에 앉기(C, 양반다리) · 눕기(Z). 같은 키를 다시 누르면 일어나요
+  function floorRest(kind) {
+    if (player.spot && player.spot.free === kind) { standUp(); note('일어났어요'); return; }
+    if (player.inAir) return;
+    if (player.spot) standUp();
+    cancelRoute();
+    const g = heightAt(player.x, player.z);
+    const sp = kind === 'sit'
+      ? { kind: 'sit', free: 'sit', floor: true, x: player.x, z: player.z, yaw: player.yaw, top: g + 0.05, base: g, a: [player.x, player.z] }
+      : { kind: 'lie', free: 'lie', x: player.x, z: player.z, yaw: player.yaw + Math.PI, top: g + 0.02, base: g, a: [player.x, player.z] };
+    sitDown(sp);
   }
   function standUp() {
     const sp = player.spot;
