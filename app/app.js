@@ -668,7 +668,7 @@
   const RECEPTION = { box: [-1.9, 1.9, FLOOR, FLOOR + 1.12, -19.7, -18.9] };
   const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
   const QBOARD = { x: -4.66, z: -17.4, w: 2.4, y0: 1.35, y1: 2.95 }; // 대청 서쪽 벽, 대청 쪽을 봐요
-  // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
+  // 대문 들어서면 오른쪽 알림판 (오늘의 밈 강의 · 행사 · 개발일지)
   // 강의 게시판: 강의동 입구(남쪽) 맞은편 남쪽 담장 앞, 북쪽(강의동)을 봐요. 로빈 접수 중 강의 포스터를 걸어요
   const LBOARD = { x: -35, z: 17.0, w: 7.6, y0: 0.55, y1: 3.0 };
   // 전광판: 대문 밖 오른쪽, 남쪽(들어오는 길)을 봐요. 서버판에서 슬라이드를 돌려 보여요
@@ -678,50 +678,38 @@
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
     { kind: 'lecture', title: '오늘의 밈 강의', color: hx(0x2e6b55), lines: ['매일 새 밈을 골라요', '오늘의 밈'] },
-    { kind: 'herb', title: '한약재 이야기', color: hx(0x9a5b2e), lines: ['감초', '단맛이 나는 뿌리예요', '약재실에서 볼 수 있어요'] },
     { kind: 'event', title: '이번 달 행사', color: hx(0x5d5aa0), lines: ['준비 중이에요', '곧 여기에 알려 드릴게요'] },
     { kind: 'devlog', title: '개발일지', color: hx(0x3a6f8f), lines: [] },
   ];
   // 개발일지 (알림판 네 번째 포스터, 크게 보면 전체 목록). 글은 docs/개발일지/ 와 같게 맞춰요
   const DEVLOG = {
-    version: '0.4.0', date: '2026년 12월 3일',
+    version: '0.5.0', date: '2026년 12월 11일',
     items: [
-      '바라보는 사물이 빛나면 E 키나 클릭으로 써요',
-      '방 이름을 문 위 현판으로 걸었어요',
-      '뒤뜰에 진료동을 짓고 회랑으로 이었어요',
-      '진료실 의사 자리에 앉으면 가운을 입어요',
-      '현판에 내 이름이 걸려요',
-      '대시 · 휘두르기 · 넉백, 숨은 벽 오르기',
-      '지붕 위를 걸어 꼭대기까지 가요',
-      '따뜻한 파스텔 그림으로 바꿨어요',
-      '낮은 물건은 뛰어넘거나 올라서요',
-      '접수 데스크에서 진료등록 · 취소',
-      '대청 벽 진료명단, 진료실 환자 호출',
-      '이름표에 한의사 · 한의대생, 등에 KMCA · AJ',
-      '명상실과 요가실을 열었어요',
-      '요가 선생 동작을 따라 해요',
-      '앉은 손님에게 인사하면 자리를 비켜 줘요',
-      '대문에 하니뫼한의원 현판을 걸었어요',
-      '휴대폰 점프 · 대시 · 사용 · 감정 버튼',
-      '명상실 지붕 위 왕 의자',
-      '별채 쉼방을 다시 지었어요',
-      '탕전실 한약 훔쳐먹기 (1분 빨라짐)',
-      '손님이 대문으로 와서 접수 · 진료 · 침 맞고 가요',
-      '자리 뺏긴 손님은 돌아다니거나 빈자리를 찾아요',
-      '대표원장이 여러 곳을 다녀요',
-      '북동쪽 정원 미로와 한가운데 골',
-      'Tab 감정 표현 여섯 가지',
-      '대시 속도선, I 가방',
-      '높은 그네 둘과 원목 흔들 그네',
-      '원장실을 새로 꾸몄어요',
-      '벽과 지붕 사이 틈을 메웠어요',
-      '알림판 포스터를 크게 볼 수 있어요',
-      '접수처 간호조무사가 맞아 줘요',
-      '강의실은 잠시 떼어 놓았어요',
+      '강의동을 입구 왼쪽(서쪽)에 다시 지었어요',
+      '강의동 맞은편 담장 앞 강의 안내 게시판',
+      '대문 안 왼쪽 홍보 게시판, 대문 밖 전광판',
+      '여럿이 함께 접속 (서버판)',
+      '다른 접속자 움직임이 부드러워졌어요',
+      '가까이 가면 할 수 있는 일을 작게 띄워요',
+      '마우스 왼쪽 클릭으로도 써요',
+      '키보드로 놀 때 마우스로 시점 돌리기',
+      '휠로 확대 · 축소, 휠 클릭으로 시점 처음대로',
+      'F 전체 화면, Esc 터치 모드',
+      'C 바닥에 앉기, Z 눕기, ~ 감정 표현',
+      '누우면 빙글 돌지 않고 그대로 뒤로 누워요',
+      '벽이 가리면 내 캐릭터 둘레만 비쳐 보여요',
+      '벽 너머 이름표는 숨겨요',
+      '그네는 앞뒤로 굴러야 점점 크게 흔들려요',
+      '높은 그네는 서서 양손으로 줄을 잡아요',
+      '그네에서 Space 나 E 로 내려요',
+      '대표원장이 지붕으로 올라가던 문제 고침',
+      '접수처 간호조무사 이름표를 뗐어요',
+      '알림판의 한약재 이야기를 내렸어요',
+      '그리기를 가볍게 해 덜 버벅여요',
     ],
-    before: ['0.3.0  12월 2일  맵 넓히기 · 치료실 · 밈 강의', '0.2.0  12월 1일  앉기 · 눕기 · 소리', '0.1.0  12월 1일  한옥 첫 모습'],
+    before: ['0.4.0  12월 3일  진료동 · 명상실 · 요가실 · 접수 · 진료명단', '0.3.0  12월 2일  맵 넓히기 · 치료실 · 밈 강의', '0.2.0  12월 1일  앉기 · 눕기 · 소리', '0.1.0  12월 1일  한옥 첫 모습'],
   };
-  POSTERS[3].lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
+  POSTERS.find((p) => p.kind === 'devlog').lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
   // 강의동: 처음엔 동쪽(가운데 x 35)에 지었다가 떼어 두었고, 2026-12-11 입구 기준 왼쪽(서쪽, 가운데 x -35)에 다시 지었어요. 옛 좌표 + HDX
   const HDX = -70;
@@ -1863,7 +1851,7 @@
     } else if (stand) {
       root = M.chain(M.T(this.x, this.y + 0.3, this.z), M.RY(this.yaw), M.RZ(P.tilt || 0));
     } else {
-      root = M.chain(M.T(this.x, this.y - this.sit * 0.24, this.z), M.RY(this.yaw));
+      root = M.chain(M.T(this.x, this.y - this.sit * 0.24, this.z), M.RY(this.yaw), M.RX(this.lean || 0));
     }
     const sw = Math.sin(this.phase) * 0.7 * this.walk;
     const bob = this.lie ? 0 : Math.abs(Math.sin(this.phase)) * 0.04 * this.walk;
@@ -1916,6 +1904,7 @@
       let arm;
       if ((P && P.pray) || (this.pray && this.sit > 0.5 && !P)) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0.08), M.RX(-1.3), M.RZ(-s * 1.0)); // 합장
       else if (P && P.arms) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(P.arms[(s + 1) / 2]), M.RZ(s * P.armZ[(s + 1) / 2]));
+      else if (this.grip) arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(-2.95), M.RZ(-s * 0.08)); // 높은 그네: 양손으로 줄 잡기
       else arm = M.chain(shoulder, M.T(s * 0.29, 0, 0), M.RX(a), M.RZ(s * 0.12));
       if (em && ef > 0) {
         let tx = null, tz = 0;
@@ -2647,7 +2636,7 @@
   }
   // 포스터 한 장 (가운데가 0, 0)
   const POSTER_W = 290, POSTER_H = 400, POSTER_CY = 288, POSTER_S = 0.8;
-  const POSTER_CX = (i) => 128 + i * 256;
+  const POSTER_CX = (i) => (1024 / POSTERS.length) * (i + 0.5);
   function drawPoster(ctx, ps, i, meme, shadow) {
       const pw = POSTER_W, ph = POSTER_H;
       const FONT = "'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif";
@@ -3595,7 +3584,6 @@
   zzz.className = 'zzz';
   ['z', 'z', 'Z'].forEach(function (t) { const sp = document.createElement('span'); sp.textContent = t; zzz.appendChild(sp); });
   labelLayer.appendChild(zzz);
-  nurse.tag = makeTag('간호조무사', 'npc');
   const useTag = makeTag('', 'spot');
   useTag.classList.add('is-use');
   const bubble = makeTag('안녕하세요', 'npc');
@@ -3764,7 +3752,7 @@
     ShiftLeft: 'shift', ShiftRight: 'shift',
   };
   const JUMP_CODES = { AltLeft: 1, AltRight: 1, Space: 1, KeyJ: 1 };
-  let wantJump = false, runToggle = false;
+  let wantJump = false, runToggle = false, swingPump = 0;
   const DASH_KEYS = { KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1 };
   let lastDashKey = '', lastDashT = 0, wantDash = false;
   function keyName(e) {
@@ -4134,6 +4122,7 @@
   }
   function useNearest() {
     hideHint();
+    if (player.spot && player.spot.swing) { standUp(); return; }
     if (!useTarget) {
       if (player.spot) { standUp(); note('일어났어요'); }
       else if (!(player.punch > 0)) { player.punch = 0.0001; player.punchHit = false; }
@@ -4215,8 +4204,8 @@
     if (sp.teacher) { player.look = LOOKS.yoga; note('요가 선생 자리예요. 동작을 눌러 보여 줘요'); }
     if (sp.clinic != null) takeClinic(sp.clinic);
     player.spot = sp;
-    if (sp.ride === 'stand') note('그네를 타요. 점프하거나 움직이면 뛰어내려요');
-    else if (sp.swing) note('흔들 그네에 앉았어요. 움직이면 일어나요');
+    if (sp.ride === 'stand') note('그네를 타요. 흔들리는 쪽으로 앞뒤를 눌러 굴러요. Space 나 E 로 뛰어내려요');
+    else if (sp.swing) note('흔들 그네에 앉았어요. 앞뒤를 눌러 흔들어요. Space 나 E 로 일어나요');
     else note(sp.kind === 'sit' ? '앉았어요. 움직이면 일어나요' : '누웠어요. 움직이면 일어나요');
   }
   // 아무 데서나 바닥에 앉기(C, 양반다리) · 눕기(Z). 같은 키를 다시 누르면 일어나요
@@ -4242,6 +4231,7 @@
     player.eyesShut = false;
     player.spot = null;
     player.lie = false;
+    player.lean = 0; player.grip = false;
     if (!sp) return;
     if (sp.swing) { // 그네에서는 그 자리에서 흔들리던 쪽으로 뛰어내려요
       const S = sp.swing, v = S.len * S.a * S.w * Math.cos(S.ph);
@@ -4266,7 +4256,14 @@
     checkMazeGoal();
     SWINGS.forEach(function (S) {
       const riding = !!(player.spot && player.spot.swing === S);
-      S.a = lerp(S.a, riding ? S.amp : 0, 1 - Math.exp(-dt * (riding ? 0.4 : 0.35)));
+      if (riding) {
+        // 구르기: 그네가 가는 쪽으로 누르면 커지고, 거꾸로 누르면 조금 줄어요. 안 누르면 천천히 잦아들어요
+        const v = Math.cos(S.ph), push = swingPump * v;
+        const kick = S.a < 0.04 ? Math.abs(swingPump) * 0.05 : 0; // 멈춰 있을 때 첫 발 구르기
+        S.a += dt * (push > 0 ? push * 0.32 : push * 0.1) * (S.bench ? 0.5 : 1) + dt * kick;
+        S.a *= Math.exp(-dt * 0.06);
+        S.a = clamp(S.a, 0, S.amp);
+      } else S.a = lerp(S.a, 0, 1 - Math.exp(-dt * 0.35));
       S.ph += S.w * dt;
       S.th = S.a * Math.sin(S.ph);
     });
@@ -4277,6 +4274,7 @@
       sp.z = S.z + S.len * Math.sin(S.th);
       sp.top = S.top - S.len * Math.cos(S.th);
     });
+    if (player.spot && player.spot.ride === 'stand') { player.lean = -player.spot.swing.th; player.grip = true; }
   }
 
   /* ---- 짧은 안내 ---- */
@@ -4372,7 +4370,10 @@
     if (keys.d || keys.arrowright) ix += 1;
     const amt = Math.min(1, Math.hypot(ix, iy));
     const k = 1 - Math.exp(-dt * 8);
-    if (amt > 0.08) {
+    const onSwing = !!(player.spot && player.spot.swing);
+    // 그네 위: 앞뒤(세상 z 방향) 입력은 구르기로 써요
+    swingPump = onSwing ? clamp(-Math.cos(cam.yaw) * -iy - Math.sin(cam.yaw) * ix, -1, 1) : 0;
+    if (amt > 0.08 && !onSwing) {
       hideHint();
       if (player.spot) standUp();
       if (route) cancelRoute();
@@ -4922,11 +4923,6 @@
       placeTag(zzz, vp, [player.x + hx * 1.45, player.lieY + 0.55, player.z + hz * 1.45], clamp(player.lieTime - 10, 0, 1));
     } else zzz.style.opacity = '0';
     placeTagSeen(lecturerTag, vp, [35 + HDX, 3.05, -17.7], LECTURE_HALL ? clamp((16 - Math.hypot(35 + HDX - player.x, -17.7 - player.z)) / 4, 0, 1) : 0);
-    [nurse].forEach(function (n) {
-      const d = Math.hypot(n.x - player.x, n.z - player.z);
-      const headY = n.y - n.sit * 0.24 + 1.95;
-      placeTagSeen(n.tag, vp, [n.x, headY, n.z], clamp((16 - d) / 4, 0, 1));
-    });
   }
 
   /* ======================================================================
