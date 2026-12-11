@@ -2712,6 +2712,7 @@
     DEVLOG.before.forEach(function (t, k) { ctx.fillText(t, 32, y + 38 + k * 36); });
   }
   function openPoster(i) {
+    releaseForUi();
     promoOpen = null; if (posterLink) posterLink.hidden = true;
     posterCanvas.setAttribute('aria-label', '알림판 포스터');
     if (POSTERS[i].kind === 'devlog') { drawDevlog(); posterView.hidden = false; posterView.classList.add('is-long'); Sound.click(true); return; }
@@ -2801,6 +2802,7 @@
     });
   }
   function openPromo(pr) {
+    releaseForUi();
     const W = 580, Hh = Math.round(W * pr.img.height / pr.img.width);
     posterCanvas.width = W; posterCanvas.height = Hh;
     posterCanvas.getContext('2d').drawImage(pr.img, 0, 0, W, Hh);
@@ -3786,7 +3788,7 @@
   const wheelOpen = () => !wheel.hidden;
   function toggleWheel(on) {
     wheel.hidden = on == null ? !wheel.hidden : !on;
-    if (!wheel.hidden) hideHint();
+    if (!wheel.hidden) { hideHint(); releaseForUi(); }
   }
   function doEmote(id) {
     player.emote = id; player.emoteT = performance.now();
@@ -3803,7 +3805,7 @@
     const grid = document.getElementById('invGrid');
     for (let i = 0; i < 16; i++) { const c = document.createElement('div'); c.className = 'inv-slot'; grid.appendChild(c); }
   })();
-  function toggleInv(on) { inv.hidden = on == null ? !inv.hidden : !on; if (!inv.hidden) hideHint(); }
+  function toggleInv(on) { inv.hidden = on == null ? !inv.hidden : !on; if (!inv.hidden) { hideHint(); releaseForUi(); } }
   document.getElementById('invClose').addEventListener('click', function () { this.blur(); toggleInv(false); });
 
   // 키보드를 누르면 터치 손잡이 · 버튼을 숨기고 키 안내를 보여요. 화면을 터치하면 다시 손잡이를 보여요
@@ -3811,7 +3813,24 @@
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.code === 'Escape') return;
     stageEl.classList.add('is-kb');
+    // 키보드로 놀기 시작하면 마우스를 가둬요: 화면 끝에 닿아도 계속 돌아가요 (Esc 로 풀기)
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || e.code === 'Backquote' || e.code === 'KeyI') return;
+    tryLock();
   }, true);
+  // 마우스 가두기: 감정 · 가방 · 포스터 창이 열려 있으면 안 가둬요. 막힌 곳(일부 iframe 등)은 조용히 넘어가요
+  let uiRelease = false;
+  function uiOpenNow() { return wheelOpen() || !inv.hidden || !posterView.hidden; }
+  function tryLock() {
+    if (lockedNow() || uiOpenNow() || !canvas.requestPointerLock) return;
+    try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(function () { /* 무시 */ }); } catch (er) { /* 무시 */ }
+  }
+  // 창을 열 때는 마우스를 풀어 단추를 누를 수 있게 해요 (키보드 모드는 그대로)
+  function releaseForUi() {
+    if (!lockedNow()) return;
+    uiRelease = true;
+    try { document.exitPointerLock(); } catch (er) { uiRelease = false; }
+  }
   // 터치 모드로: 손잡이를 다시 보이고 마우스를 풀어 줘요
   function toTouchMode() {
     stageEl.classList.remove('is-kb');
@@ -3829,7 +3848,11 @@
   }
   // 브라우저가 Esc 를 먼저 써서(전체 화면 · 마우스 고정 풀기) 키가 안 올 때도 터치 모드로 바꿔요
   document.addEventListener('fullscreenchange', function () { if (!fsEl()) toTouchMode(); });
-  document.addEventListener('pointerlockchange', function () { if (!document.pointerLockElement) stageEl.classList.remove('is-kb'); });
+  document.addEventListener('pointerlockchange', function () {
+    if (document.pointerLockElement) return;
+    if (uiRelease) { uiRelease = false; return; }
+    stageEl.classList.remove('is-kb');
+  });
   window.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') stageEl.classList.remove('is-kb');
   }, true);
