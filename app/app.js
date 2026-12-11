@@ -669,6 +669,7 @@
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
   // 강의 게시판: 강의동 입구(남쪽) 맞은편 남쪽 담장 앞, 북쪽(강의동)을 봐요. 로빈 접수 중 강의 포스터를 걸어요
   const LBOARD = { x: -35, z: 17.0, w: 7.6, y0: 0.55, y1: 3.0 };
+  const PBOARD = { x: -4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 홍보 게시판: 알림판과 대칭(대문 안 왼쪽), 북쪽을 봐요
   const BOARD = { x: 4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 북쪽(마당 · 안채 쪽)을 바라봐요, x 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
   const POSTERS = [
@@ -1507,6 +1508,21 @@
         addBlock(x - 0.14, x + 0.14, B.z - 0.09, B.z + 0.19);
       });
       boxUp(b, x0 - 0.08, x1 + 0.08, B.z, B.z + 0.1, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
+      boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.01, B.z + 0.09, B.y0 - 0.04, B.y0, C.wood);
+      addBlock(x0, x1, B.z - 0.03, B.z + 0.12);
+      addRoof(b, { axis: 'x', cx: B.x, cz: B.z + 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
+    })();
+
+    /* ==== 홍보 게시판 (대문 안 왼쪽, 알림판과 대칭) ==== */
+    (function () {
+      const B = PBOARD, x0 = B.x - B.w / 2, x1 = B.x + B.w / 2;
+      [x0 - 0.12, x1 + 0.12].forEach(function (x) {
+        cyl(b, x, 1.3, B.z + 0.05, 0.09, 2.6, C.wood);
+        cyl(b, x, 0.08, B.z + 0.05, 0.16, 0.16, C.stoneDark);
+        addBlock(x - 0.14, x + 0.14, B.z - 0.09, B.z + 0.19);
+      });
+      boxUp(b, x0 - 0.08, x1 + 0.08, B.z, B.z + 0.1, B.y0 - 0.08, B.y1 + 0.08, C.woodDark);
+      boxUp(b, x0, x1, B.z - 0.01, B.z, B.y0, B.y1, C.woodLight);
       boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.01, B.z + 0.09, B.y0 - 0.04, B.y0, C.wood);
       addBlock(x0, x1, B.z - 0.03, B.z + 0.12);
       addRoof(b, { axis: 'x', cx: B.x, cz: B.z + 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
@@ -2720,6 +2736,16 @@
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    const pr = { img, tex, pos: gl.createBuffer(), uv: ub, title: String(o.title || '홍보'), button: String(o.button || '자세히 보기'), open: o.open };
+    placePromo(pr, x, z, y0, w, face);
+    PROMOS.push(pr);
+    return pr;
+  }
+  // 홍보 그림을 놓을 자리 · 크기 · 방향 (돌려 보이는 게시판은 자리를 바꿔 다시 놓아요)
+  function placePromo(pr, x, z, y0, w, face) {
+    const y1 = y0 + w * pr.img.height / pr.img.width;
     // 앞면 방향(face)의 보는 사람 오른쪽: +z → +x, -z → -x, +x → -z, -x → +z. 뒷면은 같은 그림을 뒤집어 붙여요(양면)
     const R = { '+z': [1, 0], '-z': [-1, 0], '+x': [0, -1], '-x': [0, 1] }[face] || [1, 0];
     const N = { '+z': [0, 1], '-z': [0, -1], '+x': [1, 0], '-x': [-1, 0] }[face] || [0, 1];
@@ -2728,11 +2754,28 @@
     const pos = [aF[0], y0, aF[1], bF[0], y0, bF[1], bF[0], y1, bF[1], aF[0], y0, aF[1], bF[0], y1, bF[1], aF[0], y1, aF[1],
       bB[0], y0, bB[1], aB[0], y0, aB[1], aB[0], y1, aB[1], bB[0], y0, bB[1], aB[0], y1, aB[1], bB[0], y1, bB[1]];
     const alongX = N[0] === 0;
-    const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
-    const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
-    const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
-    PROMOS.push({ img, tex, pos: pb, uv: ub, x, z, title: String(o.title || '홍보'), button: String(o.button || '자세히 보기'), open: o.open,
-      box: alongX ? [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] : [x - 0.15, x + 0.15, y0, y1, z - w / 2, z + w / 2] });
+    gl.bindBuffer(gl.ARRAY_BUFFER, pr.pos); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    pr.x = x; pr.z = z;
+    pr.box = alongX ? [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] : [x - 0.15, x + 0.15, y0, y1, z - w / 2, z + w / 2];
+  }
+  // 홍보 게시판(대문 안 왼쪽): 세 칸에 그림을 걸고, 더 많으면 8초마다 한 장씩 밀어 돌려 보여요
+  const PB_POOL = [], PB_SLOTS = [-0.93, 0, 0.93], PB_W = 0.85;
+  let pbStart = 0, pbT = 0;
+  function layoutPromoBoard() {
+    const n = PB_POOL.length;
+    PB_POOL.forEach(function (pr, j) {
+      const k = (j - pbStart + n) % n;
+      pr.hidden = k >= PB_SLOTS.length;
+      if (!pr.hidden) placePromo(pr, PBOARD.x - PB_SLOTS[k], PBOARD.z - 0.03, PBOARD.y0 + 0.06, PB_W, '-z');
+    });
+  }
+  function updatePromoBoard(dt) {
+    if (PB_POOL.length <= PB_SLOTS.length) return;
+    pbT += dt;
+    if (pbT < 8) return;
+    pbT = 0; pbStart = (pbStart + 1) % PB_POOL.length;
+    if (useTarget && useTarget.kind === 'promo' && PB_POOL.indexOf(useTarget.ref) >= 0) useTarget = null;
+    layoutPromoBoard();
   }
   function openPromo(pr) {
     const W = 580, Hh = Math.round(W * pr.img.height / pr.img.width);
@@ -4015,7 +4058,7 @@
     npcs().forEach(function (n) { consider('npc', n); });
     consider('desk', RECEPTION);
     POSTER_SPOTS.forEach(function (q) { consider('poster', q); });
-    PROMOS.forEach(function (q) { consider('promo', q); });
+    PROMOS.forEach(function (q) { if (!q.hidden) consider('promo', q); });
     useTarget = best;
   }
   function goToSpot(sp) {
@@ -4690,7 +4733,7 @@
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
     if (queueDirty) { queueDirty = false; paintQueueBoard(); renderQueuePanel(); }
     if (Math.hypot(player.x - QBOARD.x, player.z - QBOARD.z) < 40) drawTexQuads(vp, QB_GEO.pos, QB_GEO.uv, 6, qbTex);
-    PROMOS.forEach(function (pr) { if (Math.hypot(player.x - pr.x, player.z - pr.z) < 50) drawTexQuads(vp, pr.pos, pr.uv, 12, pr.tex); });
+    PROMOS.forEach(function (pr) { if (!pr.hidden && Math.hypot(player.x - pr.x, player.z - pr.z) < 50) drawTexQuads(vp, pr.pos, pr.uv, 12, pr.tex); });
 
     // 비치는 것
     gl.enable(gl.BLEND);
@@ -5085,6 +5128,12 @@
         SP.hall = { x: LBOARD.x + off, z: LBOARD.z - 0.02, face: '-z', y0: LBOARD.y0 + 0.12, w: 1.6 };
         o = Object.assign({}, o, { w: undefined });
       }
+      if (o && o.spot === 'promoBoard') {
+        if (PB_POOL.length >= 12) return;
+        const pr = addPromo(Object.assign({}, o, { x: PBOARD.x, z: PBOARD.z - 0.03, y0: PBOARD.y0 + 0.06, w: PB_W, face: '-z' }));
+        if (pr) { PB_POOL.push(pr); layoutPromoBoard(); }
+        return;
+      }
       const q = Object.assign({}, SP[o && o.spot] || {});
       Object.keys(o || {}).forEach(function (k) { if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; });
       addPromo(q);
@@ -5101,6 +5150,7 @@
     const time = now / 1000;
     updatePlayer(dt);
     doctor.update(dt);
+    updatePromoBoard(dt);
     nurse.update(dt);
     updateSeatNpcs(dt);
     updateSwings(dt);

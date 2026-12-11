@@ -1,5 +1,5 @@
 {
-  "_설명": "서버판 홍보 배너. 그림은 이 폴더에 두고 img 에 파일 이름을 적어요. spot: gateLeft(대문 앞 왼쪽) · gateRight(오른쪽) 또는 x · z · face 직접. 고친 뒤 서버를 다시 켜요.",
+  "_설명": "서버판 홍보 배너. 그림은 이 폴더에 두고 img 에 파일 이름을 적어요. spot: gateLeft(대문 앞 왼쪽) · gateRight(오른쪽) · promoBoard(대문 안 왼쪽 홍보 게시판, 세 칸씩 8초마다 돌려 보여요) 또는 x · z · face 직접. url 은 있으면 단추가 생겨요. 고친 뒤 서버를 다시 켜요.",
   "items": [
     {
       "id": "pyogeunchok",
@@ -9,6 +9,48 @@
       "button": "책 보러 가기",
       "spot": "gateLeft",
       "w": 0.8
+    },
+    {
+      "id": "ilwon-1",
+      "title": "건생공진단 (일원원외탕전)",
+      "img": "ilwon-1.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-2",
+      "title": "숙면활력단 (일원원외탕전)",
+      "img": "ilwon-2.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-3",
+      "title": "숙면활력단 (일원원외탕전)",
+      "img": "ilwon-3.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-4",
+      "title": "숙면활력단 (일원원외탕전)",
+      "img": "ilwon-4.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-5",
+      "title": "회춘공진단 (일원원외탕전)",
+      "img": "ilwon-5.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-6",
+      "title": "회춘공진단 (일원원외탕전)",
+      "img": "ilwon-6.jpg",
+      "spot": "promoBoard"
+    },
+    {
+      "id": "ilwon-7",
+      "title": "회춘공진단 (일원원외탕전)",
+      "img": "ilwon-7.jpg",
+      "spot": "promoBoard"
     }
   ]
 }

@@ -51,17 +51,26 @@
     ws.send('{"s":' + s + '}');
   }
   // 홍보 배너: 서버의 promo.json 을 읽어 그림을 걸고, 단추를 누르면 새 탭으로 링크를 열어요
+  // 홍보 배너: 서버의 promo.json 을 읽어 그림을 걸어요. url 이 있으면 단추로 새 탭을 열어요.
+  // 그림은 다 받은 뒤 적힌 순서대로 걸어요(게시판 돌려 보기 순서가 흔들리지 않게)
   function loadPromos(api) {
     if (!api.addPromo || typeof fetch !== 'function') return;
     fetch('promo.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      ((d && d.items) || []).forEach(function (it) {
-        if (!it || !it.img || !/^https:\/\//.test(String(it.url || ''))) return;
-        const img = new Image();
-        img.onload = function () {
-          api.addPromo({ image: img, spot: it.spot, x: it.x, z: it.z, face: it.face, w: it.w, title: it.title, button: it.button,
-            open: function () { window.open(it.url, '_blank', 'noopener'); } });
-        };
-        img.src = 'promo/' + encodeURIComponent(it.img);
+      const list = ((d && d.items) || []).filter(function (it) { return it && it.img && (!it.url || /^https:\/\//.test(String(it.url))); });
+      return Promise.all(list.map(function (it) {
+        return new Promise(function (res) {
+          const img = new Image();
+          img.onload = function () { res({ it, img }); };
+          img.onerror = function () { res(null); };
+          img.src = 'promo/' + encodeURIComponent(it.img);
+        });
+      }));
+    }).then(function (got) {
+      (got || []).forEach(function (g) {
+        if (!g) return;
+        const it = g.it;
+        api.addPromo({ image: g.img, spot: it.spot, x: it.x, z: it.z, face: it.face, w: it.w, title: it.title, button: it.button,
+          open: it.url ? function () { window.open(it.url, '_blank', 'noopener'); } : undefined });
       });
     }).catch(function () { /* 홍보 없음 */ });
   }

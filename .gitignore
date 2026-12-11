@@ -4,3 +4,6 @@ node_modules/
 server/config.json
 dist-robin/
 metaclinic.zip
+
+# 홍보 그림(회사 자료): 서버에만 올리고 공개 레포에는 안 넣어요
+server/promo/ilwon-*.jpg
