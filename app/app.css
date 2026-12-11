@@ -454,3 +454,28 @@ body {
 .poster-link[hidden] {
   display: none;
 }
+
+/* 키보드로 놀 때: 터치 손잡이 · 버튼을 숨기고 아래에 키 안내. 화면을 터치하면 다시 손잡이 */
+.key-guide {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.stage.is-kb .key-guide {
+  display: block;
+}
+
+.stage.is-kb .joy,
+.stage.is-kb .act-pad {
+  display: none;
+}

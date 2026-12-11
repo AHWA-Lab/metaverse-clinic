@@ -3640,6 +3640,15 @@
   function toggleInv(on) { inv.hidden = on == null ? !inv.hidden : !on; if (!inv.hidden) hideHint(); }
   document.getElementById('invClose').addEventListener('click', function () { this.blur(); toggleInv(false); });
 
+  // 키보드를 누르면 터치 손잡이 · 버튼을 숨기고 키 안내를 보여요. 화면을 터치하면 다시 손잡이를 보여요
+  const stageEl = document.getElementById('stage');
+  window.addEventListener('keydown', function (e) {
+    if (e.ctrlKey || e.metaKey) return;
+    stageEl.classList.add('is-kb');
+  }, true);
+  window.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'touch' || e.pointerType === 'pen') stageEl.classList.remove('is-kb');
+  }, true);
   window.addEventListener('keydown', function (e) {
     if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
     if (e.code === 'KeyI' && !e.repeat) { toggleInv(); return; }
