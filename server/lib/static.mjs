@@ -20,6 +20,8 @@ const LIST = [
 const hash = (b) => crypto.createHash('sha1').update(b).digest('hex').slice(0, 10);
 
 function pack(body, type, immutable) {
+  // 그림은 이미 눌려 있어 다시 누르지 않아요 (켜는 시간이 길어지지 않게)
+  if (/^image\//.test(type)) return { type, immutable, etag: '"' + hash(body) + '"', raw: body, gz: null, br: null };
   return {
     type, immutable, etag: '"' + hash(body) + '"', raw: body,
     gz: zlib.gzipSync(body, { level: 9 }),
@@ -81,7 +83,7 @@ export function createStatic(cfg, log = console.log, frameAncestors = "'self'") 
     if (req.headers['if-none-match'] === f.etag) { res.writeHead(304, h); res.end(); return true; }
     const ae = req.headers['accept-encoding'] || '';
     let body = f.raw;
-    if (/\bbr\b/.test(ae)) { body = f.br; h['Content-Encoding'] = 'br'; } else if (/\bgzip\b/.test(ae)) { body = f.gz; h['Content-Encoding'] = 'gzip'; }
+    if (!f.br) { /* 그림: 그대로 */ } else if (/\bbr\b/.test(ae)) { body = f.br; h['Content-Encoding'] = 'br'; } else if (/\bgzip\b/.test(ae)) { body = f.gz; h['Content-Encoding'] = 'gzip'; }
     h['Content-Length'] = body.length;
     res.writeHead(200, h);
     res.end(req.method === 'HEAD' ? undefined : body);

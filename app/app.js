@@ -3968,7 +3968,7 @@
       const lx = Math.abs(hx) * 1.0 + Math.abs(hz) * 0.45, lz = Math.abs(hz) * 1.0 + Math.abs(hx) * 0.45;
       return [cx - lx, cx + lx, o.base, o.top + 0.22, cz - lz, cz + lz];
     }
-    if (kind === 'desk' || kind === 'poster' || kind === 'herb') return o.box;
+    if (kind === 'desk' || kind === 'poster' || kind === 'herb' || kind === 'promo') return o.box;
     if (kind === 'heater') return [Math.min(o.x, o.px) - 0.3, Math.max(o.x, o.px) + 0.3, FLOOR, o.y + 0.2, o.z - 0.3, o.z + 0.3];
     if (o.lie) return [o.x - 0.42, o.x + 0.42, o.lieY - 0.25, o.lieY + 0.35, o.z - 1.85, o.z + 0.1];
     const h = o.sit ? 1.6 : 2.0;
@@ -3976,7 +3976,7 @@
   }
   function labelOf(t) {
     if (t.kind === 'desk') return myEntry() ? '진료취소' : '진료등록';
-    if (t.kind === 'poster') return '크게 보기';
+    if (t.kind === 'poster' || t.kind === 'promo') return '보기';
     if (t.kind === 'herb') return '훔쳐먹기';
     if (t.kind === 'heater') return t.ref.on ? '온열기 끄기' : '온열기 켜기';
     if (t.kind === 'npc') return '인사하기';
@@ -4075,6 +4075,7 @@
     const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
     const cx = -Math.sin(cam.yaw), cz = -Math.cos(cam.yaw);
     let best = null, bs = Infinity;
+    const near = [];
     function consider(kind, ref) {
       if (ref === player.spot || ref === player) return;
       if (kind === 'spot' && ref.occ && ref.occ.home) return;
@@ -4084,6 +4085,7 @@
       // 상자 가장자리까지 거리
       const ex = Math.max(bx[0] - player.x, 0, player.x - bx[1]), ez = Math.max(bx[4] - player.z, 0, player.z - bx[5]);
       const d = Math.hypot(ex, ez);
+      if (d <= NEAR_R) near.push({ kind, ref, box: bx, d });
       if (d > REACH) return;
       let dx = mx - player.x, dz = mz - player.z;
       const l = Math.hypot(dx, dz) || 1;
@@ -4106,7 +4108,20 @@
     POSTER_SPOTS.forEach(function (q) { consider('poster', q); });
     PROMOS.forEach(function (q) { if (!q.hidden) consider('promo', q); });
     useTarget = best;
+    // 가까운 것들: 가장 가까운 몇 개만, 벽 너머는 빼고 (고른 것은 따로 크게 보여요)
+    near.sort(function (a, b) { return a.d - b.d; });
+    nearTargets = [];
+    for (let i = 0; i < near.length && nearTargets.length < NEAR_MAX; i++) {
+      const q = near[i];
+      if (best && q.ref === best.ref) continue;
+      if (wallBetween(q.box)) continue;
+      nearTargets.push(q);
+    }
   }
+  // 가까이 가면 상호작용 이름(보기 · 앉기 · 인사하기 …)을 작게 띄워요
+  const NEAR_R = 3.2, NEAR_MAX = 8;
+  let nearTargets = [];
+  const nearTags = [];
   function goToSpot(sp) {
     if (player.spot) standUp();
     route = NAV.find(player.x, player.z, sp.a[0], sp.a[1]) || [[sp.a[0], sp.a[1]]];
@@ -4863,6 +4878,14 @@
       if (q) wheel.style.transform = 'translate(' + q[0].toFixed(1) + 'px,' + q[1].toFixed(1) + 'px)';
     }
     placeYogaUi(vp);
+    for (let i = 0; i < Math.max(nearTags.length, nearTargets.length); i++) {
+      if (!nearTags[i]) nearTags[i] = makeTag('', 'spot');
+      const q = nearTargets[i], el = nearTags[i];
+      if (!q) { el.style.opacity = '0'; continue; }
+      const bx = q.box, txt = labelOf(q);
+      if (el.textContent !== txt) el.textContent = txt;
+      placeTag(el, vp, [(bx[0] + bx[1]) / 2, bx[3] + 0.3, (bx[4] + bx[5]) / 2], clamp((NEAR_R + 0.4 - q.d) / 1.2, 0.35, 0.85));
+    }
     if (useTarget && !(useTarget.ref === bubbleOf && performance.now() < bubbleUntil)) {
       const bx = useTarget.box;
       useTag.textContent = labelOf(useTarget);
