@@ -1,7 +1,7 @@
 {
   "key": "metaclinic",
   "name": "메타버스 한의원",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "summary": "한옥 한의원 3D 쉼터",
   "category": "games",
   "layout": "wide",
@@ -19,11 +19,15 @@
       "빛나는 사물은 E 키나 눌러서 써요."
     ],
     "whatsNew": [
-      "처음 올렸어요."
+      "대문 현판 이름을 하니뫼한의원으로 바꿨어요."
     ]
   },
   "assets": [
-    { "file": "icon.png", "source": "직접 만듦", "author": "AHWA-Lab" }
+    {
+      "file": "icon.png",
+      "source": "직접 만듦",
+      "author": "AHWA-Lab"
+    }
   ],
   "libraries": []
 }
