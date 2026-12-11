@@ -661,7 +661,7 @@
   const WALL_TOP = 3.8;
   const ANNEX_FLOOR = 0.55; // 별채 마루 높이
   const ANNEX_TOP = 3.55;
-  const FENCE = { x0: -24, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
+  const FENCE = { x0: -46, x1: 46, z0: -50, z1: 19 }; // 담장 (대문은 남쪽 z1 가운데)
   // 접수 데스크 · 대기실(대청) · 대기실 벽 진료명단
   const RECEPTION = { box: [-1.9, 1.9, FLOOR, FLOOR + 1.12, -19.7, -18.9] };
   const WAITING = { x0: -4.8, x1: 4.8, z0: -21.2, z1: -13.6 };
@@ -716,7 +716,9 @@
   };
   POSTERS[3].lines = ['버전 ' + DEVLOG.version, DEVLOG.date, '바뀐 것 ' + DEVLOG.items.length + '가지', '눌러서 크게 봐요'];
   // 강의동 지붕 꼭대기 쉼터 (용마루 위)
-  const ROOFTOP = { x0: 34.2, x1: 35.8, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85, cz: -8.0 };
+  // 강의동: 처음엔 동쪽(가운데 x 35)에 지었다가 떼어 두었고, 2026-12-11 입구 기준 왼쪽(서쪽, 가운데 x -35)에 다시 지었어요. 옛 좌표 + HDX
+  const HDX = -70;
+  const ROOFTOP = { x0: 34.2 + HDX, x1: 35.8 + HDX, z0: -9.0, z1: -7.0, top: 13.95, cx: 34.85 + HDX, cz: -8.0 };
   // 명상실 지붕 용마루 위 왕 의자: 서쪽 마당(정원)을 내려다봐요
   const THRONE = { x0: 23.4, x1: 25.4, z0: -0.3, z1: 1.3, top: 7.95, cx: 24.6, cz: 0.5 };
   // 그네: 약초밭과 별채 사이 높은 그네 둘(서서 타요), 평상 옆 2인 원목 흔들 그네. 앞뒤(z)로 흔들려요
@@ -726,8 +728,8 @@
     { x: 7.2, z: 4.6, top: 2.35, seat: 0.47, amp: 0.3, hw: 0.88, bench: true },
   ];
   SWINGS.forEach(function (S) { S.len = S.top - S.seat; S.a = 0; S.ph = 0; S.w = Math.sqrt(9.8 / S.len); S.th = 0; });
-  // 강의실은 잠시 떼어 놓았어요. 다른 곳에 다시 붙일 때 true 로 (위치는 HALL 을 옮겨요)
-  const LECTURE_HALL = false;
+  // 강의동: 담장을 서쪽으로 넓혀 입구 기준 왼쪽(서쪽)에 둬요. 떼어 놓으려면 false
+  const LECTURE_HALL = true;
   // 명상실: 동쪽 채(옛 다실 · 휴게실)를 옛 강의실 자리까지 넓힌 한 칸 큰 방
   // 서쪽 반은 명상실, 동쪽 반은 요가실 (가운데 벽 DIV, 문 있음)
   const MED = { x0: 18.2, x1: 42.2, z0: -7.8, z1: 8.8, outer: 43.0, door: [32.3, 34.2], div: 30.2 };
@@ -736,7 +738,7 @@
   const MATS = []; // 요가실 매트 4 x 4, 동쪽(선생)을 봐요
   [31.7, 33.9, 36.1, 38.3].forEach(function (x) { [-5.4, -1.8, 1.8, 5.4].forEach(function (z) { MATS.push([x, z]); }); });
   const TEACHER_MAT = [40.9, 0];
-  const HALL = { x0: 27.2, x1: 42.8, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
+  const HALL = { x0: 27.2 + HDX, x1: 42.8 + HDX, z0: -20.2, z1: 3.8, top: 9, low: 0.3, rows: 10, row0: -13, rowD: 1.4, rowH: 0.3 };
   const INDOOR = []; // 실내를 밝히는 구역 [x0, z0, x1, z1, 높이]
   const HEATERS = []; // 적외선 온열기 { x, y, z, on }
   const HERBS = []; // 탕전실 탕약기 (훔쳐먹기) { box }
@@ -1316,7 +1318,7 @@
     addRoof(annexRoof, { axis: 'x', cx: -11.2, cz: 13.6, W: 8.6, D: 7.0, H: 2.2, base: AT + 0.05, lift: 0.45 });
     INDOOR.push([-14.7, 10.9, -7.7, 16.3, AT]);
 
-    /* ==== 강의실 (동쪽 큰 건물, 지금은 떼어 놓음) ==== */
+    /* ==== 강의동 (입구 기준 왼쪽 · 서쪽 큰 건물) ==== */
     if (LECTURE_HALL) {
     const H = HALL;
     boxUp(b, H.x0 - 0.2, H.x1 + 0.2, H.z0 - 0.2, H.z1 + 0.2, 0, H.low, C.stone, 0.03);
@@ -1336,19 +1338,19 @@
       addFloor(s[0], s[1], SZ1 + 0.4, SZ1 + 0.8, 0.58);
     });
     // 강연대와 스크린
-    boxUp(b, 34.6, 35.4, -17.2, -16.7, SH, SH + 1.1, C.woodDark);
-    box(b, 35, SH + 1.13, -16.95, 0.9, 0.06, 0.6, C.wood);
-    addBlock(34.55, 35.45, -17.25, -16.65);
-    boxUp(b, 30.0, 40.0, H.z0 + 0.12, H.z0 + 0.2, 2.3, 7.4, C.dark);
-    boxUp(b, 30.15, 39.85, H.z0 + 0.2, H.z0 + 0.24, 2.45, 7.25, C.screen);
-    hyunpan(b, '강의실', 35, H.top - 0.36, H.z1 + 0.15, '+z', 3.2, 0.56);
+    boxUp(b, (34.6 + HDX), (35.4 + HDX), -17.2, -16.7, SH, SH + 1.1, C.woodDark);
+    box(b, (35 + HDX), SH + 1.13, -16.95, 0.9, 0.06, 0.6, C.wood);
+    addBlock((34.55 + HDX), (35.45 + HDX), -17.25, -16.65);
+    boxUp(b, (30.0 + HDX), (40.0 + HDX), H.z0 + 0.12, H.z0 + 0.2, 2.3, 7.4, C.dark);
+    boxUp(b, (30.15 + HDX), (39.85 + HDX), H.z0 + 0.2, H.z0 + 0.24, 2.45, 7.25, C.screen);
+    hyunpan(b, '강의실', (35 + HDX), H.top - 0.36, H.z1 + 0.15, '+z', 3.2, 0.56);
     // 계단식 객석 (남쪽으로 갈수록 높아요)
     for (let i = 0; i < H.rows; i++) {
       const z0 = H.row0 + i * H.rowD, z1 = z0 + H.rowD, y = H.low + (i + 1) * H.rowH;
       boxUp(b, ix0, ix1, z0, i === H.rows - 1 ? H.z1 : z1, H.low, y, shade(C.maru, i % 2 ? 1.0 : 0.95));
       boxUp(b, ix0, ix1, z0 - 0.02, z0 + 0.03, y - H.rowH, y + 0.01, C.woodDark);
       addFloor(ix0, ix1, z0, i === H.rows - 1 ? H.z1 : z1, y);
-      [[28.4, 34.3], [35.7, 41.6]].forEach(function (seg) {
+      [[(28.4 + HDX), (34.3 + HDX)], [(35.7 + HDX), (41.6 + HDX)]].forEach(function (seg) {
         boxUp(b, seg[0], seg[1], z0 + 0.15, z0 + 0.6, y + 0.38, y + 0.45, C.seat);
         boxUp(b, seg[0], seg[1], z0 + 0.55, z0 + 0.63, y + 0.45, y + 0.95, C.seat);
         for (let x = seg[0] + 0.05; x < seg[1]; x += 0.65) boxUp(b, x, x + 0.05, z0 + 0.15, z0 + 0.6, y, y + 0.38, C.woodDark);
@@ -1363,8 +1365,8 @@
     wallX(b, H.z0, H.x0, H.x1, 0, H.top, { th: 0.3 });
     boxUp(b, H.x0, H.x1, H.z1 - 0.15, H.z1 + 0.15, 0, LOBBY, C.stone);
     addCamWall(H.x0, H.x1, 0, LOBBY, H.z1 - 0.2, H.z1 + 0.2);
-    addFloor(33.2, 36.8, H.z1 - 0.3, H.z1 + 0.2, LOBBY);
-    wallX(b, H.z1, H.x0, H.x1, LOBBY, H.top, { th: 0.3, gaps: [[33.2, 36.8]] });
+    addFloor((33.2 + HDX), (36.8 + HDX), H.z1 - 0.3, H.z1 + 0.2, LOBBY);
+    wallX(b, H.z1, H.x0, H.x1, LOBBY, H.top, { th: 0.3, gaps: [[(33.2 + HDX), (36.8 + HDX)]] });
     // 소리 판 (옆벽 나무 띠)
     [ix0 + 0.02, ix1 - 0.08].forEach(function (x) {
       for (let z = H.z0 + 0.6; z < H.z1 - 0.6; z += 0.6) boxUp(b, x, x + 0.06, z, z + 0.4, 2.2, 8.2, (Math.round(z / 0.6) % 2) ? C.woodLight : C.wood);
@@ -1377,15 +1379,15 @@
     const nSteps = Math.round(LOBBY / H.rowH);
     for (let k = 0; k < nSteps; k++) {
       const h = LOBBY - k * H.rowH, z0 = H.z1 + 0.15 + k * 0.38;
-      boxUp(b, 32.4, 37.6, z0, z0 + 0.38, 0, h, C.stone, 0.03);
-      addFloor(32.4, 37.6, z0, z0 + 0.38, h);
+      boxUp(b, (32.4 + HDX), (37.6 + HDX), z0, z0 + 0.38, 0, h, C.stone, 0.03);
+      addFloor((32.4 + HDX), (37.6 + HDX), z0, z0 + 0.38, h);
     }
-    [32.2, 37.8].forEach(function (x) {
+    [(32.2 + HDX), (37.8 + HDX)].forEach(function (x) {
       boxUp(b, x - 0.2, x + 0.2, H.z1 + 0.15, H.z1 + 0.15 + nSteps * 0.38, 0, LOBBY + 0.4, C.stoneDark);
       addBlock(x - 0.2, x + 0.2, H.z1 + 0.15, H.z1 + 0.15 + nSteps * 0.38);
     });
     const hallRoof = ROOF('hall', H.x0 - 0.6, H.x1 + 0.6, H.z0 - 0.6, H.z1 + 0.4);
-    addRoof(hallRoof, { axis: 'z', cx: 35, cz: (H.z0 + H.z1) / 2, W: H.z1 - H.z0 + 1.8, D: H.x1 - H.x0 + 2.4, H: 4.6, base: H.top + 0.05, lift: 0.7 });
+    addRoof(hallRoof, { axis: 'z', cx: (35 + HDX), cz: (H.z0 + H.z1) / 2, W: H.z1 - H.z0 + 1.8, D: H.x1 - H.x0 + 2.4, H: 4.6, base: H.top + 0.05, lift: 0.7 });
     // 지붕 꼭대기 쉼터: 용마루 위 작은 마루와 의자 (서쪽 마당을 내려다봐요)
     (function () {
       const R = ROOFTOP;
@@ -1399,7 +1401,7 @@
         boxUp(b, R.cx - 0.4, R.cx + 0.4, q[0], q[1], R.top - 0.5, R.top - 0.19, C.woodDark);
         addFloor(R.cx - 0.4, R.cx + 0.4, q[0], q[1], R.top - 0.19, true);
       });
-      chair(R.cx, R.top, R.cz, -Math.PI / 2);
+      chair(R.cx, R.top, R.cz, Math.PI / 2);
       pot(b, R.x1 - 0.3, R.top, R.z0 + 0.3, 0.7);
     })();
     INDOOR.push([ix0, H.z0, ix1, H.z1, H.top - 0.2]);
@@ -2265,7 +2267,7 @@
   })();
   const LIGHT_CENTER = [(FENCE.x0 + FENCE.x1) / 2, 0, (FENCE.z0 + FENCE.z1) / 2];
   const LIGHT_VP = M.mul(
-    M.ortho(-50, 50, -50, 50, 1, 170),
+    M.ortho(-62, 62, -62, 62, 1, 190),
     M.lookAt([LIGHT_CENTER[0] + SUN[0] * 70, LIGHT_CENTER[1] + SUN[1] * 70, LIGHT_CENTER[2] + SUN[2] * 70], LIGHT_CENTER, [0, 1, 0])
   );
   const SKY = [0.73, 0.87, 0.93];
@@ -2438,7 +2440,7 @@
     gl.bindAttribLocation(p, 0, 'aPos');
     gl.bindAttribLocation(p, 1, 'aUV');
     gl.linkProgram(p);
-    const z = HALL.z0 + 0.26, x0 = 30.15, x1 = 39.85, y0 = 2.45, y1 = 7.25;
+    const z = HALL.z0 + 0.26, x0 = 30.15 + HDX, x1 = 39.85 + HDX, y0 = 2.45, y1 = 7.25;
     const pos = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, pos);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([x0, y0, z, x1, y0, z, x1, y1, z, x0, y0, z, x1, y1, z, x0, y1, z]), gl.STATIC_DRAW);
@@ -2907,13 +2909,13 @@
     const looks = [LOOKS.guestA, LOOKS.guestB, LOOKS.visitor, LOOKS.guestC];
     [[1, 30.0], [1, 38.3], [2, 36.3], [3, 29.4], [3, 33.0], [4, 40.2], [5, 31.6], [6, 37.0], [7, 29.9], [8, 39.0]].forEach(function (q, i) {
       const z0 = HALL.row0 + q[0] * HALL.rowD, y = HALL.low + (q[0] + 1) * HALL.rowH;
-      seated(looks[i % looks.length], q[1], z0 + 0.42, Math.PI, y + 0.45);
+      seated(looks[i % looks.length], q[1] + HDX, z0 + 0.42, Math.PI, y + 0.45);
     });
   })();
   // 강연자
   if (LECTURE_HALL) (function () {
     const p = new Person(LOOKS.doctor);
-    p.x = 35; p.z = -17.7; p.y = 1.1; p.yaw = 0; p.work = 0.35;
+    p.x = 35 + HDX; p.z = -17.7; p.y = 1.1; p.yaw = 0; p.work = 0.35;
     statics.push(p);
   })();
 
@@ -2947,8 +2949,8 @@
     { kind: 'lie', x: -6.0, z: -11.8, yaw: -Math.PI / 2, top: FLOOR, a: [-6.2, -11.0] },          // 마루 복도
     { kind: 'lie', x: 6.15, z: 0.28, yaw: -Math.PI / 2, top: 0.47, a: [5.6, 0.3] },                // 평상
   ];
-  // 강의동 지붕 위 의자: 앉으면 강의동 왼쪽(서쪽 마당)을 봐요
-  if (LECTURE_HALL) SPOTS.push({ kind: 'sit', x: ROOFTOP.cx, z: ROOFTOP.cz, yaw: -Math.PI / 2, top: ROOFTOP.top + 0.48, a: [ROOFTOP.cx, ROOFTOP.z1 - 0.45] });
+  // 강의동 지붕 위 의자: 앉으면 동쪽(마당 · 안채 쪽)을 봐요
+  if (LECTURE_HALL) SPOTS.push({ kind: 'sit', x: ROOFTOP.cx, z: ROOFTOP.cz, yaw: Math.PI / 2, top: ROOFTOP.top + 0.48, a: [ROOFTOP.cx, ROOFTOP.z1 - 0.45] });
   // 명상실 지붕 위 왕 의자: 앉으면 서쪽 마당(정원)을 봐요
   SPOTS.push({ kind: 'sit', x: THRONE.cx, z: THRONE.cz, yaw: -Math.PI / 2, top: THRONE.top + 0.56, a: [THRONE.x0 + 0.4, THRONE.cz] });
   // 그네 자리 (흔들리면 자리가 따라 움직여요)
@@ -2968,8 +2970,8 @@
   const TEACHER_SPOT = { kind: 'sit', x: TEACHER_MAT[0], z: TEACHER_MAT[1], yaw: -Math.PI / 2, top: FLOOR + 0.03, a: [TEACHER_MAT[0], TEACHER_MAT[1] + 0.75], floor: true, yoga: true, teacher: true };
   SPOTS.push(TEACHER_SPOT);
   if (LECTURE_HALL) {
-    SPOTS.push({ kind: 'sit', x: 33.8, z: hallRow(2) + 0.42, yaw: Math.PI, top: hallTop(2), a: [33.8, hallRow(2) + 1.05] });
-    SPOTS.push({ kind: 'sit', x: 36.2, z: hallRow(4) + 0.42, yaw: Math.PI, top: hallTop(4), a: [36.2, hallRow(4) + 1.05] });
+    SPOTS.push({ kind: 'sit', x: 33.8 + HDX, z: hallRow(2) + 0.42, yaw: Math.PI, top: hallTop(2), a: [33.8 + HDX, hallRow(2) + 1.05] });
+    SPOTS.push({ kind: 'sit', x: 36.2 + HDX, z: hallRow(4) + 0.42, yaw: Math.PI, top: hallTop(4), a: [36.2 + HDX, hallRow(4) + 1.05] });
   }
   CLINIC.rooms.forEach(function (r, i) {
     const c = (r[0] + r[1]) / 2, dz = CLINIC.z0 + 21.2;
@@ -3658,16 +3660,41 @@
   // 키보드를 누르면 터치 손잡이 · 버튼을 숨기고 키 안내를 보여요. 화면을 터치하면 다시 손잡이를 보여요
   const stageEl = document.getElementById('stage');
   window.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey) return;
+    if (e.ctrlKey || e.metaKey || e.code === 'Escape') return;
     stageEl.classList.add('is-kb');
   }, true);
+  // 터치 모드로: 손잡이를 다시 보이고 마우스를 풀어 줘요
+  function toTouchMode() {
+    stageEl.classList.remove('is-kb');
+    try { if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock(); } catch (er) { /* 무시 */ }
+  }
+  // F: 전체 화면 켜고 끄기 (막힌 곳에서는 조용히 넘어가요)
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  function toggleFullscreen() {
+    try {
+      if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+      const r = req && req.call(el);
+      if (r && r.catch) r.catch(function () { note('여기서는 전체 화면을 쓸 수 없어요'); });
+    } catch (er) { note('여기서는 전체 화면을 쓸 수 없어요'); }
+  }
+  // 브라우저가 Esc 를 먼저 써서(전체 화면 · 마우스 고정 풀기) 키가 안 올 때도 터치 모드로 바꿔요
+  document.addEventListener('fullscreenchange', function () { if (!fsEl()) toTouchMode(); });
+  document.addEventListener('pointerlockchange', function () { if (!document.pointerLockElement) stageEl.classList.remove('is-kb'); });
   window.addEventListener('pointerdown', function (e) {
     if (e.pointerType === 'touch' || e.pointerType === 'pen') stageEl.classList.remove('is-kb');
   }, true);
   window.addEventListener('keydown', function (e) {
     if (e.code === 'Tab') { e.preventDefault(); if (!e.repeat) toggleWheel(); return; }
     if (e.code === 'KeyI' && !e.repeat) { toggleInv(); return; }
-    if (e.code === 'Escape') { if (wheelOpen()) toggleWheel(false); if (!inv.hidden) toggleInv(false); }
+    if (e.code === 'Escape') {
+      if (wheelOpen()) toggleWheel(false);
+      if (!inv.hidden) toggleInv(false);
+      else if (fsEl()) { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (er) { /* 무시 */ } }
+      toTouchMode();
+      return;
+    }
+    if (e.code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
     if (wheelOpen() && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); doEmote(+e.code.slice(5)); return; }
     const jump = JUMP_CODES[e.code] || e.key === 'Alt';
     if (jump || e.code === 'Space') e.preventDefault(); // 브라우저 메뉴 · 화면 내림 · 단추 누름을 막아요
@@ -4522,7 +4549,7 @@
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
     drawBack(vp, player);
     remoteList.forEach(function (p) { drawBack(vp, p); });
-    if (LECTURE_HALL && Math.hypot(player.x - 35, player.z + 8) < 40) drawSlideQuad(vp);
+    if (LECTURE_HALL && Math.hypot(player.x - (35 + HDX), player.z + 8) < 40) drawSlideQuad(vp);
     drawTexQuads(vp, SIGN_GEO.pos, SIGN_GEO.uv, SIGN_GEO.n, signTex);
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
     if (queueDirty) { queueDirty = false; paintQueueBoard(); renderQueuePanel(); }
@@ -4606,7 +4633,7 @@
       const hx = -Math.sin(player.yaw), hz = -Math.cos(player.yaw);
       placeTag(zzz, vp, [player.x + hx * 1.45, player.lieY + 0.55, player.z + hz * 1.45], clamp(player.lieTime - 10, 0, 1));
     } else zzz.style.opacity = '0';
-    placeTag(lecturerTag, vp, [35, 3.05, -17.7], LECTURE_HALL ? clamp((16 - Math.hypot(35 - player.x, -17.7 - player.z)) / 4, 0, 1) : 0);
+    placeTag(lecturerTag, vp, [35 + HDX, 3.05, -17.7], LECTURE_HALL ? clamp((16 - Math.hypot(35 + HDX - player.x, -17.7 - player.z)) / 4, 0, 1) : 0);
     [nurse].forEach(function (n) {
       const d = Math.hypot(n.x - player.x, n.z - player.z);
       const headY = n.y - n.sit * 0.24 + 1.95;
