@@ -3660,7 +3660,15 @@
     cam.yaw -= mx * 0.0045;
     cam.pitch = clamp(cam.pitch + my * 0.0035, -0.45, 1.35);
   });
+  // 휠 클릭: 기본 시점(캐릭터 뒤, 처음 높이 · 거리)으로 돌아와요
+  function resetView() {
+    cam.yaw = player.yaw + Math.PI; cam.pitch = 0.5; cam.dist = 7.5;
+    camTouched = performance.now(); autoYaw = null;
+    note('시점을 처음으로 되돌렸어요');
+  }
+  canvas.addEventListener('auxclick', function (e) { if (e.button === 1) e.preventDefault(); });
   canvas.addEventListener('mousedown', function (e) {
+    if (e.button === 1) { e.preventDefault(); resetView(); return; }
     if (e.button !== 0) return;
     // 마우스를 가둔 동안은 누르는 즉시 상호작용 (E 키와 같아요)
     if (lockedNow()) { useNearest(); return; }
