@@ -3575,6 +3575,21 @@
     }
   });
   canvas.addEventListener('pointercancel', pointerEnd);
+  // 키보드로 놀 때(is-kb): 마우스를 움직이면 시점이 돌아요. 화면을 클릭하면 마우스를 가둬 계속 돌릴 수 있어요(Esc 로 풀기)
+  const lockedNow = () => document.pointerLockElement === canvas;
+  document.addEventListener('mousemove', function (e) {
+    const stageKb = document.getElementById('stage').classList.contains('is-kb');
+    if (!lockedNow() && !(stageKb && e.target === canvas && pointers.size === 0)) return;
+    const mx = e.movementX || 0, my = e.movementY || 0;
+    if (!mx && !my) return;
+    camTouched = performance.now();
+    cam.yaw -= mx * 0.0045;
+    cam.pitch = clamp(cam.pitch + my * 0.0035, -0.45, 1.35);
+  });
+  canvas.addEventListener('mousedown', function (e) {
+    if (e.button !== 0 || lockedNow() || !document.getElementById('stage').classList.contains('is-kb')) return;
+    try { const r = canvas.requestPointerLock && canvas.requestPointerLock(); if (r && r.catch) r.catch(function () { /* 막힌 곳에서는 그냥 둬요 */ }); } catch (er) { /* 무시 */ }
+  });
   function pinchDist() {
     const a = Array.from(pointers.values());
     return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) || 1;
