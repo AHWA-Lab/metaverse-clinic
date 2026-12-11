@@ -348,8 +348,10 @@
   function cyl(b, cx, cy, cz, r, h, color, jitter) {
     b.add(GEO.cyl, M.chain(M.T(cx, cy, cz), M.S(r * 2, h, r * 2)), color, jitter);
   }
+  // 작은 공은 면을 적게: 꽃 · 잎 같은 작은 장식이 수천 개라 그리는 양을 크게 줄여요
   function ball(b, cx, cy, cz, sx, sy, sz, color, jitter) {
-    b.add(GEO.ball, M.chain(M.T(cx, cy, cz), M.S(sx, sy, sz)), color, jitter);
+    const r = Math.max(sx, sy, sz), geo = r < 0.3 ? GEO.detail : r < 0.9 ? GEO.soft : GEO.ball;
+    b.add(geo, M.chain(M.T(cx, cy, cz), M.S(sx, sy, sz)), color, jitter);
   }
 
   /* ======================================================================
@@ -902,14 +904,14 @@
       const h0 = 0.95, h1 = 1.75;
       if (axis === 'x') {
         roundedUp(b, a0, a1, at - 0.25, at + 0.25, 0, h0, C.stone, 0.05);
-        for (let s = a0; s < a1 - 0.1; s += 0.55) roundedUp(b, s, Math.min(a1, s + 0.5), at - 0.27, at + 0.27, rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
+        for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, s, Math.min(a1, s + 0.5), at - 0.27, at + 0.27, rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
         roundedUp(b, a0, a1, at - 0.22, at + 0.22, h0, h1, C.plaster);
         addRoof(b, { axis: 'x', cx: (a0 + a1) / 2, cz: at, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
         addBlock(a0, a1, at - 0.3, at + 0.3, null, h1 + 0.28);
         addFloor(a0, a1, at - 0.3, at + 0.3, h1 + 0.28, true);
       } else {
         roundedUp(b, at - 0.25, at + 0.25, a0, a1, 0, h0, C.stone, 0.05);
-        for (let s = a0; s < a1 - 0.1; s += 0.55) roundedUp(b, at - 0.27, at + 0.27, s, Math.min(a1, s + 0.5), rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
+        for (let s = a0; s < a1 - 0.1; s += 0.55) boxUp(b, at - 0.27, at + 0.27, s, Math.min(a1, s + 0.5), rr(0.1, 0.3), rr(0.5, 0.8), C.stoneDark, 0.1);
         roundedUp(b, at - 0.22, at + 0.22, a0, a1, h0, h1, C.plaster);
         addRoof(b, { axis: 'z', cx: at, cz: (a0 + a1) / 2, W: a1 - a0 + 0.2, D: 0.95, H: 0.28, base: h1, thick: 0.1 });
         addBlock(at - 0.3, at + 0.3, a0, a1, null, h1 + 0.28);
@@ -1727,7 +1729,7 @@
     [[FENCE.x0 + 0.6, -4.0], [4.0, FENCE.x1 - 0.6]].forEach(function (s) {
       boxUp(b, s[0], s[1], 17.4, 18.4, 0, 0.18, C.soil);
       addBlock(s[0], s[1], 17.4, 18.4, null, 0.4); addFloor(s[0], s[1], 17.4, 18.4, 0.4, true);
-      for (let i = 0; i < (s[1] - s[0]) * 3; i++) {
+      for (let i = 0; i < (s[1] - s[0]) * 2.2; i++) {
         const x = rr(s[0] + 0.2, s[1] - 0.2), z = rr(17.55, 18.25);
         ball(b, x, 0.32, z, 0.2, 0.26, 0.2, C.leaf2, 0.15);
         ball(b, x, 0.47, z, 0.12, 0.1, 0.12, [C.flowerPink, C.flowerYellow, C.flowerPurple][Math.floor(rand() * 3)]);
@@ -4587,10 +4589,13 @@
   const WHITE = [1, 1, 1];
 
   // 움직이는 것들의 부분 목록
+  // 멀리 있는 사람(80m 넘게)은 아예 만들지 않아요
+  const FAR_PERSON = 80;
   function dynamicParts(time) {
     const out = [];
     [player, doctor, nurse].concat(statics, remoteList).forEach(function (p) {
       if (p.hidden) return;
+      if (p !== player && Math.abs(p.x - player.x) + Math.abs(p.z - player.z) > FAR_PERSON) return;
       p.parts(time).forEach(function (q) { out.push(q); });
     });
     SWINGS.forEach(function (S) {
@@ -4696,8 +4701,14 @@
     const cx = Math.round(player.x / step) * step, cz = Math.round(player.z / step) * step, cy = Math.round((player.y || 0) / step) * step;
     LIGHT_VP2 = M.mul(M.ortho(-DSPAN, DSPAN, -DSPAN, DSPAN, 1, 190),
       M.lookAt([cx + SUN[0] * 70, cy + SUN[1] * 70, cz + SUN[2] * 70], [cx, cy, cz], [0, 1, 0]));
+    // 내 주변 작은 지도 밖의 것은 그리지 않아요
+    const lim = DSPAN + 4;
     shadowPass(SH_DYN, LIGHT_VP2, function () {
-      dyn.forEach(function (q) { drawAll([unitOf(q[0])], q[1]); });
+      dyn.forEach(function (q) {
+        const m = q[1];
+        if (Math.abs(m[12] - cx) > lim || Math.abs(m[14] - cz) > lim) return;
+        drawAll([unitOf(q[0])], m);
+      });
     });
   }
 
@@ -4786,7 +4797,14 @@
       if (r.alpha > 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, 1); });
     });
     gl.uniform4fv(u.uCut, [0, 0, 1, 0]);
-    dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
+    // 카메라 뒤 · 아주 먼 것은 건너뛰어요
+    const fx = cam.tx - eye[0], fy = cam.ty - eye[1], fz = cam.tz - eye[2], fl = Math.hypot(fx, fy, fz) || 1;
+    dyn.forEach(function (q) {
+      const m = q[1], dx = m[12] - eye[0], dy = m[13] - eye[1], dz = m[14] - eye[2];
+      if ((dx * fx + dy * fy + dz * fz) / fl < -2.5) return;
+      if (dx * dx + dz * dz > 110 * 110) return;
+      draw(unitOf(q[0]), m, q[2], 1);
+    });
     drawBack(vp, player);
     remoteList.forEach(function (p) { drawBack(vp, p); });
     if (LECTURE_HALL && Math.hypot(player.x - (35 + HDX), player.z + 8) < 40) drawSlideQuad(vp);
