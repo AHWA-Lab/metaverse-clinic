@@ -2129,6 +2129,8 @@
     'uniform float uTexel;',
     'uniform sampler2D uShadow2;',
     'uniform float uTexel2;',
+    'uniform vec4 uCut;', // 내 캐릭터 둘레 투시 원: 화면 x, y, 반지름(픽셀), 켜짐
+    'uniform vec2 uCutD;', // 눈에서 캐릭터까지 거리, 발 높이
     'uniform vec4 uIn[6];',
     'uniform float uInY[6];',
     'float unpackDepth(vec4 c) {',
@@ -2162,6 +2164,16 @@
     '  return s / 4.0;',
     '}',
     'void main() {',
+    // 카메라와 내 캐릭터 사이를 가리는 벽 · 건물은 캐릭터 둘레 원 안만 비워 보여요 (가장자리는 성기게)
+    '  if (uCut.w > 0.5 && vW.y > uCutD.y && length(vW - uEye) < uCutD.x - 0.5) {',
+    '    float e = length(gl_FragCoord.xy - uCut.xy) / uCut.z;',
+    '    if (e < 0.8) discard;',
+    '    if (e < 1.0) {',
+    '      vec2 g = floor(mod(gl_FragCoord.xy, 2.0));',
+    '      float th = (g.x * 2.0 + g.y + 0.5) / 4.0;',
+    '      if ((e - 0.8) / 0.2 < th) discard;',
+    '    }',
+    '  }',
     '  vec3 n = normalize(vN);',
     '  vec3 base = vC * uTint;',
     '  float nd = dot(n, uSunDir);',
@@ -4618,11 +4630,26 @@
       gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
     };
 
+    // 투시 원: 캐릭터 가슴께를 화면에 찍어 가운데로, 둘레 약 1.7m 를 반지름으로
+    let cutNow = [0, 0, 1, 0];
+    (function () {
+      const c = [player.x, (player.lie ? player.lieY : player.y) + 0.9, player.z];
+      const cx = vp[0] * c[0] + vp[4] * c[1] + vp[8] * c[2] + vp[12];
+      const cy = vp[1] * c[0] + vp[5] * c[1] + vp[9] * c[2] + vp[13];
+      const cw = vp[3] * c[0] + vp[7] * c[1] + vp[11] * c[2] + vp[15];
+      const dist = Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]);
+      if (cw <= 0.1 || dist < 1.2) { gl.uniform4fv(u.uCut, [0, 0, 1, 0]); return; }
+      const rpx = 1.7 * H / (2 * Math.tan(view.fov / 2) * dist);
+      cutNow = [(cx / cw * 0.5 + 0.5) * W, (cy / cw * 0.5 + 0.5) * H, rpx, 1];
+      gl.uniform4fv(u.uCut, cutNow);
+      gl.uniform2fv(u.uCutD, [dist, (player.lie ? player.lieY - 0.2 : player.y) + 0.12]);
+    })();
     // 불투명한 것
     worldMeshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, 1); });
     ROOFS.forEach(function (r) {
       if (r.alpha > 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, 1); });
     });
+    gl.uniform4fv(u.uCut, [0, 0, 1, 0]);
     dyn.forEach(function (q) { draw(unitOf(q[0]), q[1], q[2], 1); });
     drawBack(vp, player);
     remoteList.forEach(function (p) { drawBack(vp, p); });
@@ -4645,9 +4672,11 @@
       draw(unitOf(GEO.cyl), M.chain(M.T(h.x, (h.y + FLOOR + 0.7) / 2, h.z), M.S(0.7, h.y - FLOOR - 0.75, 0.7)), [1.6, 0.75, 0.35], a * 0.6);
       draw(unitOf(GEO.ball), M.chain(M.T(h.x, FLOOR + 0.8, h.z), M.S(1.1, 0.3, 1.3)), [1.7, 0.8, 0.35], a);
     });
+    gl.uniform4fv(u.uCut, cutNow);
     ROOFS.forEach(function (r) {
       if (r.alpha <= 0.985) r.meshes.forEach(function (mesh) { draw(mesh, IDENT, WHITE, r.alpha); });
     });
+    gl.uniform4fv(u.uCut, [0, 0, 1, 0]);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
 
