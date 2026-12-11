@@ -2365,6 +2365,116 @@
    * ==================================================================== */
 
   buildWorld();
+
+  /* ---- 진료동 서쪽 큰 석상 (링컨 기념관 좌상처럼 의자에 앉은 사람) ----
+   * 장면에 한 번 구워 넣고, 겉모양을 따라 높이 지도를 만들어 바닥 · 막힘으로 써요.
+   * 진료실 1 지붕 서쪽 끝 → 팔걸이 → 무릎 · 팔 → 어깨 → 수염 → 머리 꼭대기로 타고 올라가요. */
+  const COLOSSUS = { x: -18.2, z: -36.6, k: 4.2, base: 1.2 };
+  (function buildColossus() {
+    const Q = COLOSSUS, k = Q.k, g = Q.base, b = WORLD;
+    const STONE = [0.86, 0.85, 0.81], S2 = shade(STONE, 0.88);
+    const shapes = [];
+    const stoneOf = (c) => { const l = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11; return [0.76 + l * 0.16, 0.75 + l * 0.16, 0.72 + l * 0.15]; };
+    function part(geo, m, col, solid) { b.add(geo, m, col, 0.02); if (solid !== false) shapes.push({ geo, m }); }
+    function sbox(x0, x1, z0, z1, y0, y1, col) { part(GEO.cube, M.chain(M.T((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), M.S(x1 - x0, y1 - y0, z1 - z0)), col); }
+    // 받침대(두 단)와 앞 계단: 바닥 · 막힘은 따로 넣어요
+    const P0 = [Q.x - 3.3, Q.x + 3.3, Q.z - 2.6, Q.z + 3.4];
+    boxUp(b, P0[0] - 0.3, P0[1] + 0.3, P0[2] - 0.3, P0[3] + 0.3, 0, 0.35, S2, 0.02);
+    boxUp(b, P0[0], P0[1], P0[2], P0[3], 0.35, g, STONE, 0.02);
+    addBlock(P0[0] - 0.3, P0[1] + 0.3, P0[2] - 0.3, P0[3] + 0.3, null, 0.35); addFloor(P0[0] - 0.3, P0[1] + 0.3, P0[2] - 0.3, P0[3] + 0.3, 0.35, true);
+    addBlock(P0[0], P0[1], P0[2], P0[3], null, g); addFloor(P0[0], P0[1], P0[2], P0[3], g, true);
+    boxUp(b, Q.x - 1.6, Q.x + 1.6, P0[3] + 0.3, P0[3] + 0.75, 0, 0.75, S2, 0.02);
+    addBlock(Q.x - 1.6, Q.x + 1.6, P0[3] + 0.3, P0[3] + 0.75, null, 0.75); addFloor(Q.x - 1.6, Q.x + 1.6, P0[3] + 0.3, P0[3] + 0.75, 0.75, true);
+    // 의자 (Q.x, g 를 바닥 가운데로, k 배): 앉는 판 · 높은 등받이 · 막힌 팔걸이
+    const U = (x0, x1, z0, z1, y0, y1, col) => sbox(Q.x + x0 * k, Q.x + x1 * k, Q.z + z0 * k, Q.z + z1 * k, g + y0 * k, g + y1 * k, col);
+    U(-0.4, 0.4, -0.32, 0.14, 0, 0.47, STONE);
+    U(-0.4, 0.4, -0.46, -0.32, 0, 1.3, STONE);
+    U(-0.44, 0.44, -0.5, -0.28, 1.3, 1.36, S2);
+    [-1, 1].forEach(function (sd) {
+      U(sd > 0 ? 0.4 : -0.6, sd > 0 ? 0.6 : -0.4, -0.46, 0.2, 0, 0.6, STONE);
+      U(sd > 0 ? 0.38 : -0.62, sd > 0 ? 0.62 : -0.38, -0.48, 0.24, 0.6, 0.66, S2);
+      U(sd > 0 ? 0.43 : -0.57, sd > 0 ? 0.57 : -0.43, 0.2, 0.24, 0.05, 0.55, S2); // 팔걸이 앞 기둥 장식
+      // 등받이 모서리 기둥 머리 (동쪽은 머리로 오르는 발판)
+      U(sd > 0 ? 0.3 : -0.44, sd > 0 ? 0.44 : -0.3, -0.5, -0.3, 1.3, 1.43, STONE);
+      part(GEO.ball, M.chain(M.T(Q.x + sd * 0.37 * k, g + 1.43 * k + 0.15, Q.z - 0.4 * k), M.S(0.42, 0.4, 0.42)), S2, false);
+    });
+    // 동쪽 팔걸이 · 등받이에 늘어뜨린 깃발 (진료실 1 지붕에서 건너뛰는 발판)
+    U(0.4, 0.75, -0.5, -0.1, 0.66, 1.26, [0.8, 0.78, 0.72]);
+    for (let i = 0; i < 4; i++) U(0.74, 0.77, -0.48 + i * 0.1, -0.44 + i * 0.1, 0.7, 1.24, S2); // 깃발 주름
+    // 사람: 가운 입은 원장 모습을 돌빛으로
+    const p = new Person(LOOKS.doctor);
+    p.x = Q.x; p.z = Q.z; p.y = g + 0.17; p.sit = 1; p.yaw = 0;
+    const Sc = M.chain(M.T(Q.x, g, Q.z), M.S(k, k, k), M.T(-Q.x, -g, -Q.z));
+    let head = null, hs = 0;
+    p.parts(0).forEach(function (q) {
+      const m = M.mul(Sc, q[1]);
+      part(q[0], m, stoneOf(q[2]));
+      if (q[2] === SKIN && q[0] === GEO.soft) { const sz = Math.hypot(m[0], m[1], m[2]); if (sz > hs) { hs = sz; head = m; } }
+    });
+    // 수염 (링컨처럼 턱수염): 어깨에서 머리로 오르는 발판도 돼요
+    if (head) {
+      const hf = M.mul(head, M.S(1 / 0.75, 1 / 0.69, 1 / 0.65));
+      part(GEO.soft, M.chain(hf, M.T(0, -0.3, 0.16), M.S(0.66, 0.42, 0.5)), stoneOf([0.3, 0.3, 0.3]));
+    }
+    // 높이 지도: 칸마다 위에서 내려다본 가장 높은 겉면
+    function inv(m) {
+      const a = m[0], b1 = m[1], c = m[2], d = m[4], e = m[5], f = m[6], gg = m[8], h = m[9], i = m[10];
+      const A = e * i - f * h, B = -(d * i - f * gg), Cc = d * h - e * gg, det = a * A + b1 * B + c * Cc;
+      const r = [A / det, -(b1 * i - c * h) / det, (b1 * f - c * e) / det, 0, B / det, (a * i - c * gg) / det, -(a * f - c * d) / det, 0, Cc / det, -(a * h - b1 * gg) / det, (a * e - b1 * d) / det, 0, 0, 0, 0, 1];
+      const tx = m[12], ty = m[13], tz = m[14];
+      r[12] = -(r[0] * tx + r[4] * ty + r[8] * tz); r[13] = -(r[1] * tx + r[5] * ty + r[9] * tz); r[14] = -(r[2] * tx + r[6] * ty + r[10] * tz);
+      return r;
+    }
+    const SPH = (geo) => geo === GEO.soft || geo === GEO.detail || geo === GEO.ball;
+    shapes.forEach(function (o) { o.iv = inv(o.m); o.sph = SPH(o.geo); });
+    function topAt(x, z) {
+      let best = -1;
+      shapes.forEach(function (o) {
+        const v = o.iv;
+        const l0 = [v[0] * x + v[8] * z + v[12], v[1] * x + v[9] * z + v[13], v[2] * x + v[10] * z + v[14]];
+        const d = [v[4], v[5], v[6]];
+        let hi;
+        if (o.sph) {
+          const A = d[0] * d[0] + d[1] * d[1] + d[2] * d[2], B = 2 * (l0[0] * d[0] + l0[1] * d[1] + l0[2] * d[2]), Cq = l0[0] * l0[0] + l0[1] * l0[1] + l0[2] * l0[2] - 0.25;
+          const D = B * B - 4 * A * Cq;
+          if (D < 0) return;
+          hi = (-B + Math.sqrt(D)) / (2 * A);
+        } else {
+          let lo = -1e9; hi = 1e9;
+          for (let j = 0; j < 3; j++) {
+            if (Math.abs(d[j]) < 1e-9) { if (Math.abs(l0[j]) > 0.5) return; continue; }
+            let t0 = (-0.5 - l0[j]) / d[j], t1 = (0.5 - l0[j]) / d[j];
+            if (t0 > t1) { const t = t0; t0 = t1; t1 = t; }
+            lo = Math.max(lo, t0); hi = Math.min(hi, t1);
+          }
+          if (lo > hi) return;
+        }
+        if (hi > best) best = hi;
+      });
+      return best;
+    }
+    const CELL = 0.3, X0 = Q.x - 3.3, X1 = Q.x + 3.3, Z0 = Q.z - 2.6, Z1 = Q.z + 3.4;
+    const nx = Math.round((X1 - X0) / CELL), nz = Math.round((Z1 - Z0) / CELL);
+    Q.map = []; Q.cell = CELL; Q.X0 = X0; Q.Z0 = Z0; Q.nx = nx; Q.nz = nz;
+    for (let j = 0; j < nz; j++) {
+      const row = [];
+      for (let i = 0; i < nx; i++) {
+        const t = topAt(X0 + (i + 0.5) * CELL, Z0 + (j + 0.5) * CELL);
+        row.push(t > g + 0.05 ? Math.round(t * 10) / 10 : 0);
+      }
+      Q.map.push(row);
+      // 같은 높이 칸은 이어 붙여 하나로
+      for (let i = 0; i < nx;) {
+        let e = i + 1;
+        while (e < nx && row[e] === row[i]) e++;
+        if (row[i] > 0) {
+          const xa = X0 + i * CELL, xb = X0 + e * CELL, za = Z0 + j * CELL, zb = za + CELL;
+          addBlock(xa, xb, za, zb, null, row[i]); addFloor(xa, xb, za, zb, row[i], true);
+        }
+        i = e;
+      }
+    }
+  })();
   // 벽 윗면과 그 위 지붕 사이 틈을 회벽으로 메우고, 막힘 · 윗면도 지붕 높이까지 올려요
   (function fillRoofGaps() {
     const roofAt = (x, z) => { let r = -1; roofSurfs.forEach(function (o) { r = Math.max(r, roofHeight(o, x, z)); }); return r; };
@@ -3661,7 +3771,7 @@
     if (look.id == null || (Math.abs(look.x) < 0.08 && Math.abs(look.y) < 0.08)) return;
     camTouched = performance.now();
     cam.yaw -= look.x * Math.abs(look.x) * 2.6 * dt;
-    cam.pitch = clamp(cam.pitch + look.y * Math.abs(look.y) * 1.6 * dt, -0.45, 1.35);
+    cam.pitch = clamp(cam.pitch + look.y * Math.abs(look.y) * 1.6 * dt, pitchMin(), 1.35);
   }
 
   // 화면 끌기: 둘러보기, 두 손가락: 가까이 · 멀리
@@ -3682,7 +3792,7 @@
     if (pointers.size === 1) {
       if (Math.abs(e.clientX - p.x) + Math.abs(e.clientY - p.y) > 0) camTouched = performance.now();
       cam.yaw -= (e.clientX - p.x) * 0.007;
-      cam.pitch = clamp(cam.pitch + (e.clientY - p.y) * 0.005, -0.45, 1.35);
+      cam.pitch = clamp(cam.pitch + (e.clientY - p.y) * 0.005, pitchMin(), 1.35);
     }
     p.x = e.clientX; p.y = e.clientY;
     if (pointers.size === 2) {
@@ -3716,9 +3826,18 @@
     if (!mx && !my) return;
     camTouched = performance.now();
     cam.yaw -= mx * 0.0045;
-    cam.pitch = clamp(cam.pitch + my * 0.0035, -0.45, 1.35);
+    cam.pitch = clamp(cam.pitch + my * 0.0035, pitchMin(), 1.35);
   });
   // 휠 클릭: 기본 시점(캐릭터 뒤, 처음 높이 · 거리)으로 돌아와요
+  // T: 1인칭 시점. 내 몸은 숨기고 눈높이에서 봐요. 위로도 더 올려다볼 수 있어요
+  let firstPerson = false;
+  function pitchMin() { return firstPerson ? -1.3 : -0.45; }
+  function toggleFirstPerson() {
+    firstPerson = !firstPerson;
+    if (!firstPerson) cam.pitch = Math.max(cam.pitch, -0.45);
+    else cam.yaw = player.yaw + Math.PI;
+    note(firstPerson ? '1인칭 시점이에요. T 로 되돌려요' : '3인칭 시점이에요');
+  }
   function resetView() {
     cam.yaw = player.yaw + Math.PI; cam.pitch = 0.5; cam.dist = 7.5;
     camTouched = performance.now(); autoYaw = null;
@@ -3874,6 +3993,7 @@
       return;
     }
     if (e.code === 'KeyF' && !e.repeat) { toggleFullscreen(); return; }
+    if (e.code === 'KeyT' && !e.repeat) { toggleFirstPerson(); return; }
     if (wheelOpen() && /^Digit[1-6]$/.test(e.code)) { e.preventDefault(); doEmote(+e.code.slice(5)); return; }
     const jump = JUMP_CODES[e.code] || e.key === 'Alt';
     if (jump || e.code === 'Space') e.preventDefault(); // 브라우저 메뉴 · 화면 내림 · 단추 누름을 막아요
@@ -4330,6 +4450,31 @@
     const step = standAt(x, z, player.y), wall = heightAt(x, z, player.y + 1.2);
     return wall <= step + 0.001 && !blockedAt(x, z, PR, Math.max(step, player.y));
   };
+  // 벽 · 담장 사이에 끼지 않게: 서 있는 자리가 막혔거나, 걸으려는데 사방이 막혀 못 움직이면
+  // 가까운 빈 곳(최대 2.5m)으로 밀어내고, 없으면 마지막으로 잘 걷던 자리로 돌려놔요
+  let stuckT = 0, moveWant = 0, okX = null, okZ = null, okY = 0, prevX = 0, prevZ = 0;
+  const DIRS8 = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+  const canMoveFrom = (x, z) => DIRS8.some((d) => canGo(x + d[0] * 0.15, z + d[1] * 0.15));
+  function unstick(dt) {
+    if (player.spot || player.inAir) { stuckT = 0; prevX = player.x; prevZ = player.z; return; }
+    const here = canGo(player.x, player.z);
+    const moved = Math.hypot(player.x - prevX, player.z - prevZ) > 0.002;
+    prevX = player.x; prevZ = player.z;
+    if (here && (moved || moveWant < 0.1)) { stuckT = 0; if (moved) { okX = player.x; okZ = player.z; okY = player.y; } return; }
+    if (here && canMoveFrom(player.x, player.z)) { stuckT = 0; return; }
+    stuckT += dt;
+    if (stuckT < (here ? 0.6 : 0.2)) return;
+    stuckT = 0;
+    for (let r = 0.15; r <= 2.5; r += 0.15) {
+      for (let i = 0; i < 16; i++) {
+        const a = i / 16 * Math.PI * 2, x = player.x + Math.cos(a) * r, z = player.z + Math.sin(a) * r;
+        const y = standAt(x, z, player.y);
+        if (Math.abs(y - player.y) > 1.2) continue;
+        if (canGo(x, z) && canMoveFrom(x, z)) { player.x = x; player.z = z; player.y = y; return; }
+      }
+    }
+    if (okX != null) { player.x = okX; player.z = okZ; player.y = okY; }
+  }
   function stepPlayer(mx, mz, speed, dt) {
     const nx = player.x + mx * speed * dt, nz = player.z + mz * speed * dt;
     if (canGo(nx, player.z)) player.x = nx;
@@ -4388,6 +4533,7 @@
     const amt = Math.min(1, Math.hypot(ix, iy));
     const k = 1 - Math.exp(-dt * 8);
     const onSwing = !!(player.spot && player.spot.swing);
+    moveWant = amt;
     // 그네 위: 앞뒤(세상 z 방향) 입력은 구르기로 써요
     swingPump = onSwing ? clamp(-Math.cos(cam.yaw) * -iy - Math.sin(cam.yaw) * ix, -1, 1) : 0;
     if (amt > 0.08 && !onSwing) {
@@ -4612,7 +4758,7 @@
   function dynamicParts(time) {
     const out = [];
     [player, doctor, nurse].concat(statics, remoteList).forEach(function (p) {
-      if (p.hidden) return;
+      if (p.hidden || (p === player && firstPerson)) return;
       if (p !== player && Math.abs(p.x - player.x) + Math.abs(p.z - player.z) > FAR_PERSON) return;
       p.parts(time).forEach(function (q) { out.push(q); });
     });
@@ -4749,7 +4895,7 @@
 
     // 각도는 마음대로 돌리고, 벽 · 바닥 · 대문 지붕에 닿으면 카메라를 앞으로 당겨요
     const want = lerp(cam.dist, Math.min(cam.dist, 6.5), indoor);
-    camAuto(want);
+    if (!firstPerson) camAuto(want);
     const pitch = cam.pitch;
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     const dir = [Math.sin(cam.yaw) * cp, sp, Math.cos(cam.yaw) * cp];
@@ -4758,12 +4904,18 @@
       if (camHit(cam.tx + dir[0] * t, cam.ty + dir[1] * t, cam.tz + dir[2] * t)) { reach = Math.max(0.5, t - 0.3); break; }
     }
     camReach = reach < camReach ? lerp(camReach, reach, 0.3) : lerp(camReach, reach, 0.04);
-    const eye = [cam.tx + dir[0] * camReach, cam.ty + dir[1] * camReach, cam.tz + dir[2] * camReach];
+    let eye = [cam.tx + dir[0] * camReach, cam.ty + dir[1] * camReach, cam.tz + dir[2] * camReach];
+    let tgt = [cam.tx, cam.ty, cam.tz];
+    if (firstPerson) {
+      const hy = player.lie ? player.lieY + 0.35 : player.y + (player.sit > 0.5 ? 1.2 : 1.6);
+      eye = [player.x, hy, player.z];
+      tgt = [eye[0] - dir[0], eye[1] - dir[1], eye[2] - dir[2]];
+    }
     const aspect = W / H;
-    const proj = M.persp(aspect < 1 ? 1.05 : 0.85, aspect, 0.1, 400);
-    const look = M.lookAt(eye, [cam.tx, cam.ty, cam.tz], [0, 1, 0]);
+    const proj = M.persp(aspect < 1 ? 1.05 : 0.85, aspect, firstPerson ? 0.05 : 0.1, 400);
+    const look = M.lookAt(eye, tgt, [0, 1, 0]);
     const vp = M.mul(proj, look);
-    view.eye = eye; view.target = [cam.tx, cam.ty, cam.tz]; view.fov = aspect < 1 ? 1.05 : 0.85; view.vp = vp;
+    view.eye = eye; view.target = tgt; view.fov = aspect < 1 ? 1.05 : 0.85; view.vp = vp;
 
     const u = PM.u;
     gl.uniformMatrix4fv(u.uVP, false, vp);
@@ -4934,7 +5086,7 @@
     remoteList.forEach(function (p) {
       placeTagSeen(p.tag, vp, [p.x, (p.lie ? p.lieY + 0.75 : p.y + (p.sit > 0.5 ? 1.7 : 2.1)), p.z], Math.hypot(p.x - player.x, p.z - player.z) < 30 ? 1 : 0);
     });
-    placeTag(playerTag, vp, [player.x, (player.lie ? player.lieY + 0.75 : player.y + (player.sit > 0.5 ? 1.7 : 2.1)), player.z], useTarget || (bubbleOf && performance.now() < bubbleUntil) ? 0.55 : 1);
+    placeTag(playerTag, vp, [player.x, (player.lie ? player.lieY + 0.75 : player.y + (player.sit > 0.5 ? 1.7 : 2.1)), player.z], firstPerson ? 0 : useTarget || (bubbleOf && performance.now() < bubbleUntil) ? 0.55 : 1);
     if (player.spot && player.spot.kind === 'lie' && player.lieTime > 10) {
       const hx = -Math.sin(player.yaw), hz = -Math.cos(player.yaw);
       placeTag(zzz, vp, [player.x + hx * 1.45, player.lieY + 0.55, player.z + hz * 1.45], clamp(player.lieTime - 10, 0, 1));
@@ -5250,6 +5402,7 @@
     last = now;
     const time = now / 1000;
     updatePlayer(dt);
+    unstick(dt);
     doctor.update(dt);
     updatePromoBoard(dt);
     nurse.update(dt);
