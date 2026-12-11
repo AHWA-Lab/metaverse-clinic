@@ -669,6 +669,8 @@
   // 대문 들어서면 오른쪽 알림판 (행사 · 한약재 이야기 · 강의 포스터)
   // 강의 게시판: 강의동 입구(남쪽) 맞은편 남쪽 담장 앞, 북쪽(강의동)을 봐요. 로빈 접수 중 강의 포스터를 걸어요
   const LBOARD = { x: -35, z: 17.0, w: 7.6, y0: 0.55, y1: 3.0 };
+  // 전광판: 대문 밖 오른쪽, 남쪽(들어오는 길)을 봐요. 서버판에서 슬라이드를 돌려 보여요
+  const BILLBOARD = { x: 7.6, z: 21.6, sw: 3.2, y0: 1.7 };
   const PBOARD = { x: -4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 홍보 게시판: 알림판과 대칭(대문 안 왼쪽), 북쪽을 봐요
   const BOARD = { x: 4.6, z: 16.3, w: 2.8, y0: 0.95, y1: 2.35 }; // 북쪽(마당 · 안채 쪽)을 바라봐요, x 방향으로 길어요
   // 알림판 포스터. 글은 짧은 해요체로, 진료 효과 · 병원 광고 문구는 넣지 않아요 (로빈 규칙)
@@ -1511,6 +1513,19 @@
       boxUp(b, x0 - 0.04, x1 + 0.04, B.z - 0.01, B.z + 0.09, B.y0 - 0.04, B.y0, C.wood);
       addBlock(x0, x1, B.z - 0.03, B.z + 0.12);
       addRoof(b, { axis: 'x', cx: B.x, cz: B.z + 0.05, W: B.w + 0.8, D: 0.9, H: 0.28, base: 2.6, lift: 0.12, thick: 0.08 });
+    })();
+
+    /* ==== 전광판 (대문 밖 오른쪽) ==== */
+    (function () {
+      const B = BILLBOARD, sh = B.sw * 0.76, x0 = B.x - B.sw / 2, x1 = B.x + B.sw / 2, y1 = B.y0 + sh;
+      [x0 + 0.35, x1 - 0.35].forEach(function (x) {
+        boxUp(b, x - 0.09, x + 0.09, B.z - 0.25, B.z - 0.07, 0, B.y0 - 0.12, C.dark);
+        boxUp(b, x - 0.2, x + 0.2, B.z - 0.35, B.z + 0.03, 0, 0.12, C.stoneDark, 0.03);
+        addBlock(x - 0.2, x + 0.2, B.z - 0.35, B.z + 0.03);
+      });
+      boxUp(b, x0 - 0.14, x1 + 0.14, B.z - 0.3, B.z + 0.05, B.y0 - 0.14, y1 + 0.14, C.dark);
+      boxUp(b, x0, x1, B.z + 0.05, B.z + 0.07, B.y0, y1, C.screen);
+      addBlock(x0 - 0.14, x1 + 0.14, B.z - 0.3, B.z + 0.07, B.y0 - 0.14, y1 + 0.14);
     })();
 
     /* ==== 홍보 게시판 (대문 안 왼쪽, 알림판과 대칭) ==== */
@@ -2758,24 +2773,32 @@
     pr.x = x; pr.z = z;
     pr.box = alongX ? [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] : [x - 0.15, x + 0.15, y0, y1, z - w / 2, z + w / 2];
   }
-  // 홍보 게시판(대문 안 왼쪽): 세 칸에 그림을 걸고, 더 많으면 8초마다 한 장씩 밀어 돌려 보여요
-  const PB_POOL = [], PB_SLOTS = [-0.93, 0, 0.93], PB_W = 0.85;
-  let pbStart = 0, pbT = 0;
-  function layoutPromoBoard() {
-    const n = PB_POOL.length;
-    PB_POOL.forEach(function (pr, j) {
-      const k = (j - pbStart + n) % n;
-      pr.hidden = k >= PB_SLOTS.length;
-      if (!pr.hidden) placePromo(pr, PBOARD.x - PB_SLOTS[k], PBOARD.z - 0.03, PBOARD.y0 + 0.06, PB_W, '-z');
+  // 돌려 보이는 자리: 칸 수만큼 걸고, 그림이 더 많으면 period 초마다 한 장씩 밀어 돌려요
+  //   promoBoard: 대문 안 왼쪽 홍보 게시판 (세 칸, 8초)
+  //   billboard: 대문 밖 오른쪽 전광판 (한 칸, 6초)
+  const ROT = {
+    promoBoard: { slots: [-0.93, 0, 0.93], w: 0.85, max: 12, period: 8, at: (k) => [PBOARD.x - [-0.93, 0, 0.93][k], PBOARD.z - 0.03, PBOARD.y0 + 0.06, '-z'] },
+    billboard: { slots: [0], w: BILLBOARD.sw, max: 12, period: 6, at: () => [BILLBOARD.x, BILLBOARD.z + 0.08, BILLBOARD.y0, '+z'] },
+  };
+  Object.keys(ROT).forEach(function (k) { ROT[k].pool = []; ROT[k].start = 0; ROT[k].t = 0; });
+  function layoutRot(R) {
+    const n = R.pool.length;
+    R.pool.forEach(function (pr, j) {
+      const k = (j - R.start + n) % n;
+      pr.hidden = k >= R.slots.length;
+      if (!pr.hidden) { const a = R.at(k); placePromo(pr, a[0], a[1], a[2], R.w, a[3]); }
     });
   }
   function updatePromoBoard(dt) {
-    if (PB_POOL.length <= PB_SLOTS.length) return;
-    pbT += dt;
-    if (pbT < 8) return;
-    pbT = 0; pbStart = (pbStart + 1) % PB_POOL.length;
-    if (useTarget && useTarget.kind === 'promo' && PB_POOL.indexOf(useTarget.ref) >= 0) useTarget = null;
-    layoutPromoBoard();
+    Object.keys(ROT).forEach(function (key) {
+      const R = ROT[key];
+      if (R.pool.length <= R.slots.length) return;
+      R.t += dt;
+      if (R.t < R.period) return;
+      R.t = 0; R.start = (R.start + 1) % R.pool.length;
+      if (useTarget && useTarget.kind === 'promo' && R.pool.indexOf(useTarget.ref) >= 0) useTarget = null;
+      layoutRot(R);
+    });
   }
   function openPromo(pr) {
     const W = 580, Hh = Math.round(W * pr.img.height / pr.img.width);
@@ -5128,10 +5151,11 @@
         SP.hall = { x: LBOARD.x + off, z: LBOARD.z - 0.02, face: '-z', y0: LBOARD.y0 + 0.12, w: 1.6 };
         o = Object.assign({}, o, { w: undefined });
       }
-      if (o && o.spot === 'promoBoard') {
-        if (PB_POOL.length >= 12) return;
-        const pr = addPromo(Object.assign({}, o, { x: PBOARD.x, z: PBOARD.z - 0.03, y0: PBOARD.y0 + 0.06, w: PB_W, face: '-z' }));
-        if (pr) { PB_POOL.push(pr); layoutPromoBoard(); }
+      if (o && ROT[o.spot]) {
+        const R = ROT[o.spot];
+        if (R.pool.length >= R.max) return;
+        const a = R.at(0), pr = addPromo(Object.assign({}, o, { x: a[0], z: a[1], y0: a[2], w: R.w, face: a[3] }));
+        if (pr) { R.pool.push(pr); layoutRot(R); }
         return;
       }
       const q = Object.assign({}, SP[o && o.spot] || {});

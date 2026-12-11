@@ -89,11 +89,34 @@
       });
     }).catch(function () { /* 강의 없음 */ });
   }
+  // 전광판: 서버가 받아 둔 누리집 슬라이드를 순서대로 걸어 돌려 보여요. url 이 있으면 단추로 열어요
+  function loadSlides(api) {
+    if (!api.addPromo || typeof fetch !== 'function') return;
+    fetch('slides.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      const list = ((d && d.items) || []).filter(function (it) { return it && /^slide\/\d+\.[a-z]+$/.test(String(it.img || '')); });
+      return Promise.all(list.map(function (it) {
+        return new Promise(function (res) {
+          const img = new Image();
+          img.onload = function () { res({ it, img }); };
+          img.onerror = function () { res(null); };
+          img.src = it.img;
+        });
+      }));
+    }).then(function (got) {
+      (got || []).forEach(function (g) {
+        if (!g) return;
+        const url = /^https:\/\//.test(String(g.it.url || '')) ? g.it.url : '';
+        api.addPromo({ image: g.img, spot: 'billboard', title: g.it.title, button: '자세히 보기',
+          open: url ? function () { window.open(url, '_blank', 'noopener'); } : undefined });
+      });
+    }).catch(function () { /* 슬라이드 없음 */ });
+  }
   function start() {
     mc = window.MetaClinic;
     if (!mc) return setTimeout(start, 200);
     loadPromos(mc);
     loadEvents(mc);
+    loadSlides(mc);
     // 끊길 때 지울 수 있게 넣은 id 를 기억해요
     const ids = window.__mcIds = new Set();
     const add = mc.add, remove = mc.remove;
