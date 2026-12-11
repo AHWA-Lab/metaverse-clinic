@@ -2078,11 +2078,13 @@
     'uniform mat4 uVP;',
     'uniform mat4 uModel;',
     'uniform mat4 uLightVP;',
+    'uniform mat4 uLightVP2;',
     'uniform vec3 uSunDirV;',
     'varying vec3 vN;',
     'varying vec3 vW;',
     'varying vec3 vC;',
     'varying vec4 vL;',
+    'varying vec4 vL2;',
     'void main() {',
     '  vec4 w = uModel * vec4(aPos, 1.0);',
     '  vW = w.xyz;',
@@ -2091,7 +2093,9 @@
     '  vC = aCol;',
     '  vec3 nn = normalize(vN);',
     '  float facing = 1.0 - abs(dot(nn, uSunDirV));',
-    '  vL = uLightVP * vec4(w.xyz + nn * (0.04 + 0.08 * facing), 1.0);',
+    '  vec4 wl = vec4(w.xyz + nn * (0.04 + 0.08 * facing), 1.0);',
+    '  vL = uLightVP * wl;',
+    '  vL2 = uLightVP2 * wl;',
     '  gl_Position = uVP * w;',
     '}',
   ].join('\n');
@@ -2106,6 +2110,7 @@
     'varying vec3 vW;',
     'varying vec3 vC;',
     'varying vec4 vL;',
+    'varying vec4 vL2;',
     'uniform vec3 uTint;',
     'uniform float uAlpha;',
     'uniform vec3 uSunDir;',
@@ -2116,6 +2121,8 @@
     'uniform vec3 uFog;',
     'uniform sampler2D uShadow;',
     'uniform float uTexel;',
+    'uniform sampler2D uShadow2;',
+    'uniform float uTexel2;',
     'uniform vec4 uIn[6];',
     'uniform float uInY[6];',
     'float unpackDepth(vec4 c) {',
@@ -2134,11 +2141,25 @@
     '  }',
     '  return s / 9.0;',
     '}',
+    // 사람 · 그네처럼 움직이는 것의 그림자 (내 주변만, 2 x 2 표본)
+    'float shadowDyn(float ndl) {',
+    '  vec3 p = vL2.xyz / vL2.w * 0.5 + 0.5;',
+    '  if (p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0 || p.z > 1.0) return 1.0;',
+    '  float bias = 0.0008 + 0.0016 * (1.0 - ndl);',
+    '  float s = 0.0;',
+    '  for (int i = 0; i < 2; i++) {',
+    '    for (int j = 0; j < 2; j++) {',
+    '      float d = unpackDepth(texture2D(uShadow2, p.xy + (vec2(float(i), float(j)) - 0.5) * uTexel2));',
+    '      s += (p.z - bias > d) ? 0.0 : 1.0;',
+    '    }',
+    '  }',
+    '  return s / 4.0;',
+    '}',
     'void main() {',
     '  vec3 n = normalize(vN);',
     '  vec3 base = vC * uTint;',
     '  float nd = dot(n, uSunDir);',
-    '  float sh = nd > 0.0 ? shadowAt(nd) : 0.0;',
+    '  float sh = nd > 0.0 ? min(shadowAt(nd), shadowDyn(nd)) : 0.0;',
     '  float wrap = clamp((nd + 0.20) / 1.20, 0.0, 1.0);',
     '  float toon = smoothstep(0.18, 0.34, wrap) * 0.60 + smoothstep(0.55, 0.73, wrap) * 0.40;',
     '  vec3 hemi = mix(uGround, uSky, n.y * 0.5 + 0.5);',
@@ -2241,23 +2262,32 @@
   }
 
   /* ---- 그림자 지도 ---- */
+  // 건물 · 땅 · 지붕(움직이지 않는 것)은 큰 지도에 처음 한 번만 그려 두고,
+  // 사람 · 그네처럼 움직이는 것만 내 주변 작은 지도에 매 프레임 그려요.
   const maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-  const SHADOW = maxTex >= 4096 && !/Mobi|Android/i.test(navigator.userAgent) ? 4096 : 2048;
-  const shadowTex = gl.createTexture();
-  gl.bindTexture(gl.TEXTURE_2D, shadowTex);
-  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW, SHADOW, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-  const shadowFB = gl.createFramebuffer();
-  const shadowRB = gl.createRenderbuffer();
-  gl.bindRenderbuffer(gl.RENDERBUFFER, shadowRB);
-  gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW, SHADOW);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
-  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
-  gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowRB);
-  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  const SHADOW = Math.min(2048, maxTex);
+  const DSHADOW = 1024, DSPAN = 16; // 움직이는 것 그림자: 내 주변 ±16
+  function shadowTarget(size) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer();
+    const rb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, size, size);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return { tex, fb, size };
+  }
+  const SH_STATIC = shadowTarget(SHADOW), SH_DYN = shadowTarget(DSHADOW);
+  const shadowTex = SH_STATIC.tex;
+  let staticShadowDone = false;
 
   /* ---- 햇볕 ---- */
   const SUN = (function () {
@@ -4302,8 +4332,20 @@
    * ==================================================================== */
 
   let W = 1, H = 1, DPR = 1;
+  // 해상도 자동 조절: 2초씩 프레임 시간을 재서 느리면 낮추고(최저 0.5배), 여유가 있으면 다시 올려요
+  let renderScale = 1, ftSum = 0, ftN = 0, ftLast = 0, fastRuns = 0;
+  function tuneScale(now) {
+    if (ftLast) { const d = now - ftLast; if (d < 1000) { ftSum += Math.min(d, 250); ftN++; } }
+    ftLast = now;
+    if (ftSum < 2000) return;
+    const avg = ftSum / ftN;
+    ftSum = 0; ftN = 0;
+    if (avg > 24 && renderScale > 0.5) { renderScale = Math.max(0.5, renderScale - 0.15); fastRuns = 0; }
+    else if (avg < 18) { if (++fastRuns >= 3 && renderScale < 1) { renderScale = Math.min(1, renderScale + 0.1); fastRuns = 0; } }
+    else fastRuns = 0;
+  }
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, 2) * renderScale;
     const r = stage.getBoundingClientRect();
     W = Math.max(1, Math.round(r.width * DPR));
     H = Math.max(1, Math.round(r.height * DPR));
@@ -4459,16 +4501,23 @@
     return out;
   }
 
-  function renderShadow(dyn) {
-    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFB);
-    gl.viewport(0, 0, SHADOW, SHADOW);
+  let LIGHT_VP2 = LIGHT_VP;
+  function shadowPass(target, lvp, list) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
+    gl.viewport(0, 0, target.size, target.size);
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); // 첫 장면에서는 깊이 검사 · 위치 자료가 아직 꺼져 있어서 꼭 켜요
     gl.useProgram(PD.p);
+    gl.enableVertexAttribArray(0);
     gl.disableVertexAttribArray(1);
     gl.disableVertexAttribArray(2);
-    gl.uniformMatrix4fv(PD.u.uLightVP, false, LIGHT_VP);
+    gl.uniformMatrix4fv(PD.u.uLightVP, false, lvp);
     boundMesh = null;
+    list();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function renderShadow(dyn) {
     const drawAll = (meshes, m) => {
       gl.uniformMatrix4fv(PD.u.uModel, false, m);
       meshes.forEach(function (mesh) {
@@ -4476,13 +4525,25 @@
         gl.drawElements(gl.TRIANGLES, mesh.count, gl.UNSIGNED_SHORT, 0);
       });
     };
-    drawAll(worldMeshes, IDENT);
-    ROOFS.forEach(function (r) { drawAll(r.meshes, IDENT); });
-    dyn.forEach(function (q) { drawAll([unitOf(q[0])], q[1]); });
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    if (!staticShadowDone) {
+      shadowPass(SH_STATIC, LIGHT_VP, function () {
+        drawAll(worldMeshes, IDENT);
+        ROOFS.forEach(function (r) { drawAll(r.meshes, IDENT); });
+      });
+      staticShadowDone = true;
+    }
+    // 내 주변 작은 지도: 가운데를 지도 한 칸 크기에 맞춰 옮겨 그림자가 떨리지 않게 해요
+    const step = (DSPAN * 2) / DSHADOW;
+    const cx = Math.round(player.x / step) * step, cz = Math.round(player.z / step) * step, cy = Math.round((player.y || 0) / step) * step;
+    LIGHT_VP2 = M.mul(M.ortho(-DSPAN, DSPAN, -DSPAN, DSPAN, 1, 190),
+      M.lookAt([cx + SUN[0] * 70, cy + SUN[1] * 70, cz + SUN[2] * 70], [cx, cy, cz], [0, 1, 0]));
+    shadowPass(SH_DYN, LIGHT_VP2, function () {
+      dyn.forEach(function (q) { drawAll([unitOf(q[0])], q[1]); });
+    });
   }
 
   function render(time) {
+    tuneScale(performance.now());
     resize();
     const dyn = dynamicParts(time);
     renderShadow(dyn);
@@ -4529,6 +4590,11 @@
     gl.uniform3fv(u.uEye, eye);
     gl.uniform3fv(u.uFog, SKY);
     gl.uniform1f(u.uTexel, 1 / SHADOW);
+    gl.uniformMatrix4fv(u.uLightVP2, false, LIGHT_VP2);
+    gl.uniform1f(u.uTexel2, 1 / DSHADOW);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, SH_DYN.tex);
+    gl.uniform1i(u.uShadow2, 2);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, shadowTex);
     gl.uniform1i(u.uShadow, 0);
