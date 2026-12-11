@@ -1,11 +1,11 @@
-// 전광판 슬라이드: AJ탕전원 일반한약 누리집 첫 화면의 main_Popup2 슬라이드 그림을 30분마다 받아 메모리에 두고
+// 전광판 슬라이드: AJ탕전원 일반한약 누리집 첫 화면의 main_Popup2 슬라이드 그림을 하루에 한 번(서버를 켤 때 + 24시간마다) 받아 메모리에 두고
 //   /slides.json            { items: [{ title, img, url }] }
 //   /slide/<번호>.<확장자>   그림
 // 으로 내줘요. 슬라이드를 바꾸면 서버판 전광판도 저절로 바뀌어요.
 const PAGE = 'https://www.ajherb.co.kr/shop/main';
 const ORIGIN = 'https://www.ajherb.co.kr';
 const TYPES = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
-const MAX = 12, EVERY = 30 * 60 * 1000, MAX_BYTES = 6 * 1024 * 1024;
+const MAX = 12, EVERY = 24 * 60 * 60 * 1000, MAX_BYTES = 6 * 1024 * 1024;
 const unesc = (t) => String(t || '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim();
 
 export function parseSlides(html) {
