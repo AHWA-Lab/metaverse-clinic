@@ -1,0 +1,501 @@
+/* 메타버스 한의원 화면 꾸밈. 색은 로빈 색 변수만 써요. */
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+}
+
+.rk-app.rk-phone {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.rk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.top-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.top-btn {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+.stage-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0;
+}
+
+.stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* 이름표 */
+.labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  border: 1px solid var(--rk-line);
+  will-change: transform, opacity;
+}
+
+.tag.is-npc {
+  border-color: var(--rk-accent);
+  color: var(--rk-accent);
+  font-weight: 600;
+}
+
+.tag.is-room {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 4px 12px;
+}
+
+.tag.is-spot {
+  font-size: 12px;
+  padding: 2px 9px;
+  border-style: dashed;
+  color: var(--rk-ink);
+  background: color-mix(in srgb, var(--rk-paper) 80%, transparent);
+}
+
+.tag.is-use {
+  border-style: solid;
+  border-color: var(--rk-accent);
+  background: var(--rk-accent);
+  color: var(--rk-paper);
+  font-weight: 600;
+  white-space: pre;
+}
+
+.tag.is-me {
+  background: var(--rk-ink);
+  color: var(--rk-paper);
+  border-color: var(--rk-ink);
+}
+
+.bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  border: 1.5px solid var(--rk-ink);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.zzz {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 700;
+  color: var(--rk-accent);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.zzz span {
+  display: inline-block;
+  animation: zzz-float 2.4s ease-in-out infinite;
+  text-shadow: 0 0 3px var(--rk-paper);
+}
+
+.zzz span:nth-child(1) { font-size: 14px; animation-delay: 0s; }
+.zzz span:nth-child(2) { font-size: 18px; animation-delay: 0.4s; margin-left: 2px; }
+.zzz span:nth-child(3) { font-size: 24px; animation-delay: 0.8s; margin-left: 2px; }
+
+@keyframes zzz-float {
+  0% { transform: translateY(6px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-14px); opacity: 0; }
+}
+
+/* 걷기 손잡이 */
+.joy {
+  position: absolute;
+  left: 20px;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  border: 2px solid var(--rk-line);
+  background: color-mix(in srgb, var(--rk-paper) 55%, transparent);
+  touch-action: none;
+}
+
+.joy-look {
+  left: auto;
+  right: 20px;
+}
+
+/* 오른쪽 손잡이 둘레 버튼: 11시 점프 · 10시 대시 · 9시 상호작용
+   손잡이 가운데 = 오른쪽·아래에서 82px, 버튼 가운데까지 104px */
+.act-btn {
+  position: absolute;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--rk-line);
+  background: color-mix(in srgb, var(--rk-paper) 70%, transparent);
+  color: var(--rk-ink);
+  font-size: 13px;
+  font-weight: 700;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.act-btn.is-down { background: var(--rk-accent); color: var(--rk-paper); }
+.act-jump { right: 106px; bottom: calc(144px + env(safe-area-inset-bottom, 0px)); }
+.act-dash { right: 144px; bottom: calc(106px + env(safe-area-inset-bottom, 0px)); }
+.act-use  { right: 158px; bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+.act-emo  { right: 54px; bottom: calc(158px + env(safe-area-inset-bottom, 0px)); }
+
+/* 감정 표현 바퀴: 캐릭터 가운데에 육각으로 6칸 */
+.emote-wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  z-index: 5;
+}
+.emote-wheel[hidden] { display: none; }
+.emote-wheel::before {
+  content: '';
+  position: absolute;
+  left: -132px;
+  top: -132px;
+  width: 264px;
+  height: 264px;
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0 50%);
+  background: color-mix(in srgb, var(--rk-paper) 35%, transparent);
+  pointer-events: none;
+}
+.emo-btn {
+  position: absolute;
+  width: 72px;
+  height: 64px;
+  margin: -32px 0 0 -36px;
+  padding: 0;
+  border: 0;
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  background: var(--rk-paper);
+  color: var(--rk-ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.emo-btn b { font-size: 22px; line-height: 1; font-weight: 400; }
+.emo-btn span { font-size: 11px; font-weight: 700; }
+.emo-btn:hover, .emo-btn:focus-visible { background: var(--rk-accent); color: var(--rk-paper); }
+
+/* 머리 위 물음표 · 하트 */
+.emo-fx { position: absolute; left: 0; top: 0; pointer-events: none; font-weight: 800; color: var(--rk-accent); }
+.emo-fx.is-what span { display: block; font-size: 42px; animation: emo-bob 0.9s ease-in-out infinite; }
+.emo-fx.is-love { width: 60px; height: 50px; }
+.emo-fx.is-love span { position: absolute; bottom: 0; font-size: 18px; opacity: 0; animation: emo-heart 1.6s ease-out infinite; }
+.emo-fx.is-love span:nth-child(1) { left: 6px; animation-delay: 0s; }
+.emo-fx.is-love span:nth-child(2) { left: 26px; animation-delay: 0.3s; font-size: 20px; }
+.emo-fx.is-love span:nth-child(3) { left: 44px; animation-delay: 0.6s; }
+.emo-fx.is-love span:nth-child(4) { left: 16px; animation-delay: 0.9s; font-size: 13px; }
+.emo-fx.is-love span:nth-child(5) { left: 36px; animation-delay: 1.2s; font-size: 14px; }
+@keyframes emo-bob { 0%, 100% { transform: translateY(0) rotate(-8deg); } 50% { transform: translateY(-6px) rotate(8deg); } }
+@keyframes emo-heart { 0% { transform: translateY(0) scale(0.6); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-46px) scale(1.1); opacity: 0; } }
+
+/* Esc 메뉴 */
+.game-menu {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(300px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow-y: auto;
+  padding: 16px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.game-menu[hidden] { display: none; }
+.menu-title { margin: 0 0 4px; font-size: 17px; text-align: center; }
+.menu-btn { width: 100%; }
+.menu-note { margin: 0; min-height: 1.2em; font-size: 13px; text-align: center; opacity: 0.75; }
+
+/* 가방 */
+.inv-panel {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(340px, calc(100% - 32px));
+  padding: 16px;
+  z-index: 6;
+}
+.inv-panel[hidden] { display: none; }
+.inv-title { margin: 0 0 10px; font-size: 17px; }
+.inv-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.inv-slot { aspect-ratio: 1; border: 2px dashed var(--rk-line); border-radius: 10px; }
+.inv-empty { margin: 10px 0; font-size: 13px; text-align: center; opacity: 0.7; }
+.inv-close { width: 100%; }
+
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: var(--rk-accent);
+  opacity: 0.85;
+}
+
+.hint {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  top: 12px;
+  margin: 0;
+  padding: 10px 14px;
+  font-size: 14px;
+  text-align: center;
+  transition: opacity 0.8s ease;
+}
+
+.hint.is-gone {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nogl {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+}
+
+.nogl[hidden] {
+  display: none;
+}
+
+/* 진료실 의사 자리: 진료명단 */
+.queue-panel {
+  position: absolute;
+  right: 12px;
+  top: 64px;
+  width: min(260px, calc(100% - 24px));
+  padding: 12px;
+  z-index: 3;
+}
+
+.queue-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.queue-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+  max-height: 40vh;
+  overflow: auto;
+}
+
+.queue-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px;
+  border-bottom: 1px solid var(--rk-line);
+  font-size: 14px;
+}
+
+.queue-st {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.queue-st.is-wait { color: var(--rk-accent); }
+.queue-st.is-away { opacity: 0.6; }
+.queue-st.is-called { text-decoration: underline; }
+
+.queue-list .queue-empty {
+  justify-content: center;
+  opacity: 0.7;
+}
+
+.queue-call {
+  width: 100%;
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* 요가 선생 동작 고르기, 참석자 따라하기 */
+.pose-ring,
+.follow-btn {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.pose-ring {
+  width: 0;
+  height: 0;
+}
+
+.pose-ring.is-on .pose-btn,
+.follow-btn.is-on {
+  pointer-events: auto;
+}
+
+.pose-btn {
+  position: absolute;
+  min-height: 44px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font-size: 13px;
+  transform: translate(-50%, -50%);
+}
+
+.follow-btn {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+/* 알림판 포스터 크게 보기 */
+.poster-view {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--rk-ink) 45%, transparent);
+}
+
+.poster-view[hidden] {
+  display: none;
+}
+
+.poster-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.poster-canvas {
+  display: block;
+  width: min(420px, calc(100vw - 56px));
+  max-height: calc(100vh - 200px);
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.poster-scroll {
+  overflow-y: auto;
+  max-height: calc(100vh - 200px);
+}
+
+.poster-view.is-long .poster-canvas {
+  max-height: none;
+  height: auto;
+}
+
+.poster-close,
+.poster-link {
+  min-height: 44px;
+  font-weight: 600;
+}
+
+.poster-link[hidden] {
+  display: none;
+}
+
+/* 키보드로 놀 때: 터치 손잡이 · 버튼을 숨기고 아래에 키 안내. 화면을 터치하면 다시 손잡이 */
+.key-guide {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.stage.is-kb .key-guide {
+  display: block;
+}
+
+.stage.is-kb .joy,
+.stage.is-kb .act-pad {
+  display: none;
+}

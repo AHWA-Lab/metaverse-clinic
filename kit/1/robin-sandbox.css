@@ -1,0 +1,8 @@
+/* 미리보기 전용: 로빈 꾸밈 파일 대신 쓰는 임시 값 (로빈 안에서는 진짜 파일이 불려요) */
+:root { --rk-paper:#fbfaf7; --rk-ink:#2a2723; --rk-accent:#2e6b55; --rk-line:#d9d3c7; }
+@media (prefers-color-scheme: dark) { :root { --rk-paper:#1d1c1a; --rk-ink:#eeeae2; --rk-accent:#7fc4a6; --rk-line:#3a3833; } }
+body { font-family: system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif; }
+.rk-top { padding: 8px 16px; border-bottom: 1px solid var(--rk-line); }
+.rk-title { font-size: 18px; margin: 0; }
+.rk-btn { font: inherit; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--rk-line); background: var(--rk-paper); color: var(--rk-ink); }
+.rk-card { background: var(--rk-paper); border: 1px solid var(--rk-line); border-radius: 12px; }

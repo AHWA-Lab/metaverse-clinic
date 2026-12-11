@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>메타버스 한의원</title>
+  <link rel="stylesheet" href="kit/1/robin-sandbox.css">
+  <link rel="stylesheet" href="app.css">
+  <script src="kit/1/robin-sandbox.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <div class="rk-app rk-phone">
+    <header class="rk-top">
+      <h1 class="rk-title">메타버스 한의원</h1>
+      <div class="top-actions">
+        <button type="button" class="rk-btn top-btn" id="soundBtn" aria-pressed="false">소리 켜기</button>
+        <button type="button" class="rk-btn top-btn" id="resetBtn">정문으로</button>
+      </div>
+    </header>
+    <main class="rk-body stage-body">
+      <div class="stage" id="stage">
+        <canvas id="scene" aria-label="한옥 한의원을 둘러보는 3D 화면"></canvas>
+        <div class="labels" id="labels" aria-hidden="true"></div>
+        <div class="joy" id="joy" aria-label="걷기 손잡이">
+          <div class="joy-knob" id="joyKnob"></div>
+        </div>
+        <div class="joy joy-look" id="lookJoy" aria-label="화면 돌리기 손잡이">
+          <div class="joy-knob" id="lookKnob"></div>
+        </div>
+        <div class="act-pad" id="actPad">
+          <button type="button" class="act-btn act-jump" id="jumpBtn" aria-label="점프">점프</button>
+          <button type="button" class="act-btn act-dash" id="dashBtn" aria-label="대시">대시</button>
+          <button type="button" class="act-btn act-use" id="useBtn" aria-label="상호작용">사용</button>
+          <button type="button" class="act-btn act-emo" id="emoteBtn" aria-label="감정 표현">감정</button>
+        </div>
+        <p class="key-guide rk-card" id="keyGuide" aria-label="키보드 조작">WASD 로 방향 전환 · 마우스로 시점 (화면 끝 없이 돌아가요) · 휠로 확대 · 축소 · 휠 클릭으로 시점 초기화 · E 나 좌클릭으로 상호작용 · 방향키 연타로 대시 · Shift 로 달리기 · R 로 달리기 고정 · Space 로 점프 · C 로 앉기 · Z 로 눕기 · ~ 로 감정 표현 · I 로 가방 · T 로 1인칭 · F 로 전체 화면 · Esc 로 메뉴</p>
+        <div class="emote-wheel" id="emoteWheel" hidden aria-label="감정 표현"></div>
+        <section class="game-menu rk-card" id="gameMenu" hidden aria-label="메뉴">
+          <h2 class="menu-title">메뉴</h2>
+          <button type="button" class="rk-btn menu-btn" data-act="resume">계속하기</button>
+          <button type="button" class="rk-btn menu-btn" data-act="inventory">인벤토리</button>
+          <button type="button" class="rk-btn menu-btn" data-act="world">월드 선택</button>
+          <button type="button" class="rk-btn menu-btn" data-act="chat">채팅 목록</button>
+          <button type="button" class="rk-btn menu-btn" data-act="achieve">도전 과제</button>
+          <button type="button" class="rk-btn menu-btn" data-act="settings">환경 설정</button>
+          <button type="button" class="rk-btn menu-btn" data-act="info">상세 정보</button>
+          <button type="button" class="rk-btn menu-btn" data-act="back">뒤로 가기</button>
+          <p class="menu-note" id="menuNote" aria-live="polite"></p>
+        </section>
+        <section class="inv-panel rk-card" id="invPanel" hidden aria-label="가방">
+          <h2 class="inv-title">가방</h2>
+          <div class="inv-grid" id="invGrid"></div>
+          <p class="inv-empty">아직 비어 있어요</p>
+          <button type="button" class="rk-btn inv-close" id="invClose">닫기</button>
+        </section>
+        <p class="hint rk-card" id="hint">왼쪽 손잡이나 WASD 로 걷고, 오른쪽 손잡이로 화면을 돌려요. 바라보는 사물 테두리가 빛나면 E 키나 클릭, 이름표를 눌러 써요.</p>
+        <div class="pose-ring" id="poseRing" aria-label="요가 동작"></div>
+        <button type="button" class="rk-btn follow-btn" id="followBtn">따라하기</button>
+        <div class="poster-view" id="posterView" hidden>
+          <div class="poster-card rk-card">
+            <div class="poster-scroll"><canvas class="poster-canvas" id="posterCanvas" aria-label="알림판 포스터"></canvas></div>
+            <button type="button" class="rk-btn is-primary poster-link" id="posterLink" hidden>자세히 보기</button>
+            <button type="button" class="rk-btn poster-close" id="posterClose">닫기</button>
+          </div>
+        </div>
+        <section class="queue-panel rk-card" id="queuePanel" hidden aria-label="진료명단">
+          <h2 class="queue-title">진료명단</h2>
+          <ol class="queue-list" id="queueList"></ol>
+          <button type="button" class="rk-btn queue-call" id="callBtn">다음 환자 호출</button>
+        </section>
+        <div class="rk-empty nogl" id="nogl" hidden>이 기기에서는 3D 화면을 보여 줄 수 없어요.</div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
