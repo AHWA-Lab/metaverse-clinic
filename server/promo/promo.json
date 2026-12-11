@@ -1,0 +1,14 @@
+{
+  "_설명": "서버판 홍보 배너. 그림은 이 폴더에 두고 img 에 파일 이름을 적어요. spot: gateLeft(대문 앞 왼쪽) · gateRight(오른쪽) 또는 x · z · face 직접. 고친 뒤 서버를 다시 켜요.",
+  "items": [
+    {
+      "id": "pyogeunchok",
+      "title": "표면해부학과 근육촉진 (한의임상해부학회)",
+      "img": "pyogeunchok.jpg",
+      "url": "https://koonja.co.kr/products/products_view.html?cd=CD0197&no=24771",
+      "button": "책 보러 가기",
+      "spot": "gateLeft",
+      "w": 0.8
+    }
+  ]
+}

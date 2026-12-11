@@ -2612,6 +2612,8 @@
     DEVLOG.before.forEach(function (t, k) { ctx.fillText(t, 32, y + 38 + k * 36); });
   }
   function openPoster(i) {
+    promoOpen = null; if (posterLink) posterLink.hidden = true;
+    posterCanvas.setAttribute('aria-label', '알림판 포스터');
     if (POSTERS[i].kind === 'devlog') { drawDevlog(); posterView.hidden = false; posterView.classList.add('is-long'); Sound.click(true); return; }
     posterView.classList.remove('is-long');
     const ctx = posterCanvas.getContext('2d'), k = 2;
@@ -2626,6 +2628,50 @@
   document.getElementById('posterClose').addEventListener('click', function () { this.blur(); closePoster(); });
   posterView.addEventListener('click', function (e) { if (e.target === posterView) closePoster(); });
   window.addEventListener('keydown', function (e) { if (!posterView.hidden && (e.code === 'Escape' || e.code === 'KeyE')) { e.stopImmediatePropagation(); closePoster(); } }, true);
+  /* ---- 홍보 배너 (서버판에서만 net.js 가 MetaClinic.addPromo 로 넣어요. 로빈판에는 없어요) ----
+   * 땅에 세운 엑스배너처럼 서 있는 그림 한 장. 상호작용하면 크게 보이고, 단추를 누르면 링크를 열어요(여는 일은 넣은 쪽이 맡아요). */
+  const PROMOS = [];
+  const posterLink = document.getElementById('posterLink');
+  let promoOpen = null;
+  function addPromo(o) {
+    if (!o || !o.image || !o.image.width) return;
+    const img = o.image, w = o.w || 0.8, h = w * img.height / img.width;
+    const x = o.x, z = o.z, y0 = o.y0 === undefined ? 0.12 : o.y0, y1 = y0 + h, face = o.face || '+z';
+    // 텍스처는 세로 1536 에 맞춰 줄여요
+    const tc = document.createElement('canvas'), th = Math.min(1536, img.height), tw = Math.round(th * img.width / img.height);
+    tc.width = tw; tc.height = th;
+    tc.getContext('2d').drawImage(img, 0, 0, tw, th);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tc);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    // 앞면: +z 를 보면 보는 사람 오른쪽이 큰 x, -z 면 반대. 뒷면은 같은 그림을 뒤집어 붙여요(양면)
+    const a = face === '+z' ? x - w / 2 : x + w / 2, b = face === '+z' ? x + w / 2 : x - w / 2, e = face === '+z' ? 0.01 : -0.01;
+    const pos = [a, y0, z + e, b, y0, z + e, b, y1, z + e, a, y0, z + e, b, y1, z + e, a, y1, z + e,
+      b, y0, z - e, a, y0, z - e, a, y1, z - e, b, y0, z - e, a, y1, z - e, b, y1, z - e];
+    const uv = [0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1];
+    const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pos), gl.STATIC_DRAW);
+    const ub = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, ub); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    PROMOS.push({ img, tex, pos: pb, uv: ub, x, z, title: String(o.title || '홍보'), button: String(o.button || '자세히 보기'), open: o.open,
+      box: [x - w / 2, x + w / 2, y0, y1, z - 0.15, z + 0.15] });
+  }
+  function openPromo(pr) {
+    const W = 580, Hh = Math.round(W * pr.img.height / pr.img.width);
+    posterCanvas.width = W; posterCanvas.height = Hh;
+    posterCanvas.getContext('2d').drawImage(pr.img, 0, 0, W, Hh);
+    posterCanvas.setAttribute('aria-label', pr.title);
+    posterView.classList.add('is-long');
+    promoOpen = pr;
+    if (posterLink) { posterLink.textContent = pr.button; posterLink.hidden = typeof pr.open !== 'function'; }
+    posterView.hidden = false;
+    Sound.click(true);
+  }
+  if (posterLink) posterLink.addEventListener('click', function () { this.blur(); if (promoOpen && typeof promoOpen.open === 'function') promoOpen.open(); });
   const BOARD_GEO = (function () {
     // 서쪽(-x)을 보니 보는 사람 오른쪽이 큰 z
     const B = BOARD, za = B.z - B.w / 2, zb = B.z + B.w / 2, x = B.x - 0.012;
@@ -3833,6 +3879,7 @@
     npcs().forEach(function (n) { consider('npc', n); });
     consider('desk', RECEPTION);
     POSTER_SPOTS.forEach(function (q) { consider('poster', q); });
+    PROMOS.forEach(function (q) { consider('promo', q); });
     useTarget = best;
   }
   function goToSpot(sp) {
@@ -3853,6 +3900,7 @@
     const t = useTarget;
     if (t.kind === 'desk') toggleRegister();
     else if (t.kind === 'poster') openPoster(t.ref.i);
+    else if (t.kind === 'promo') openPromo(t.ref);
     else if (t.kind === 'heater') toggleHeater(t.ref);
     else if (t.kind === 'herb') stealHerb();
     else if (t.kind === 'npc') {
@@ -4441,6 +4489,7 @@
     if (Math.hypot(player.x - BOARD.x, player.z - BOARD.z) < 45) drawTexQuads(vp, BOARD_GEO.pos, BOARD_GEO.uv, 6, boardTex);
     if (queueDirty) { queueDirty = false; paintQueueBoard(); renderQueuePanel(); }
     if (Math.hypot(player.x - QBOARD.x, player.z - QBOARD.z) < 40) drawTexQuads(vp, QB_GEO.pos, QB_GEO.uv, 6, qbTex);
+    PROMOS.forEach(function (pr) { if (Math.hypot(player.x - pr.x, player.z - pr.z) < 50) drawTexQuads(vp, pr.pos, pr.uv, 12, pr.tex); });
 
     // 비치는 것
     gl.enable(gl.BLEND);
@@ -4772,6 +4821,13 @@
     set: setRemote,
     remove: removeRemote,
     count: function () { return REMOTES.size; },
+    // 홍보 배너 { image, x, z, w, face, title, button, open }. 대문 앞 자리는 spot: 'gateLeft' · 'gateRight'
+    addPromo: function (o) {
+      const SP = { gateLeft: { x: -2.7, z: FENCE.z1 + 1.1 }, gateRight: { x: 2.7, z: FENCE.z1 + 1.1 } };
+      const q = Object.assign({}, SP[o && o.spot] || {});
+      Object.keys(o || {}).forEach(function (k) { if (o[k] !== undefined && o[k] !== null) q[k] = o[k]; });
+      addPromo(q);
+    },
   });
 
   let last = performance.now();

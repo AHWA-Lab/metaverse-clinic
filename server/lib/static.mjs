@@ -5,7 +5,7 @@ import zlib from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json' };
 const SEC = {
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'same-origin',
@@ -40,6 +40,17 @@ export function createStatic(cfg, log = console.log, frameAncestors = "'self'") 
       const f = pack(body, TYPES[path.extname(p)], imm);
       next.set(u, f); v[u] = f.etag.slice(1, -1);
     }
+    // 홍보 배너(server/promo/promo.json 과 그 그림). 없으면 건너뛰어요
+    try {
+      const pj = read('server/promo/promo.json');
+      const list = JSON.parse(pj.toString('utf8')).items || [];
+      next.set('/promo.json', pack(pj, TYPES['.json'], false));
+      for (const it of list) {
+        const name = path.basename(String(it.img || ''));
+        if (!name || !TYPES[path.extname(name).toLowerCase()]) continue;
+        try { next.set('/promo/' + name, pack(read('server/promo/' + name), TYPES[path.extname(name).toLowerCase()], false)); } catch (e) { log('홍보 그림 없음: ' + name); }
+      }
+    } catch (e) { if (e.code !== 'ENOENT') log('promo.json 읽기 실패: ' + e.message); }
     // index.html: 해시를 붙이고 app.js 뒤에 net.js 를 끼워요 (로빈판 원본은 그대로)
     let html = read('app/index.html').toString('utf8');
     html = html.replace(/(src|href)="(\/kit\/1\/[^"]+|app\.js|app\.css)"/g, (m, a, f) => {

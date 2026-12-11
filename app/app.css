@@ -445,7 +445,12 @@ body {
   height: auto;
 }
 
-.poster-close {
+.poster-close,
+.poster-link {
   min-height: 44px;
   font-weight: 600;
+}
+
+.poster-link[hidden] {
+  display: none;
 }

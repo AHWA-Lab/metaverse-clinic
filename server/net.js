@@ -50,9 +50,25 @@
     lastSent = s; lastAt = now;
     ws.send('{"s":' + s + '}');
   }
+  // 홍보 배너: 서버의 promo.json 을 읽어 그림을 걸고, 단추를 누르면 새 탭으로 링크를 열어요
+  function loadPromos(api) {
+    if (!api.addPromo || typeof fetch !== 'function') return;
+    fetch('promo.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+      ((d && d.items) || []).forEach(function (it) {
+        if (!it || !it.img || !/^https:\/\//.test(String(it.url || ''))) return;
+        const img = new Image();
+        img.onload = function () {
+          api.addPromo({ image: img, spot: it.spot, x: it.x, z: it.z, face: it.face, w: it.w, title: it.title, button: it.button,
+            open: function () { window.open(it.url, '_blank', 'noopener'); } });
+        };
+        img.src = 'promo/' + encodeURIComponent(it.img);
+      });
+    }).catch(function () { /* 홍보 없음 */ });
+  }
   function start() {
     mc = window.MetaClinic;
     if (!mc) return setTimeout(start, 200);
+    loadPromos(mc);
     // 끊길 때 지울 수 있게 넣은 id 를 기억해요
     const ids = window.__mcIds = new Set();
     const add = mc.add, remove = mc.remove;
