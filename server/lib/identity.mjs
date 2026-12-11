@@ -1,7 +1,7 @@
 // 누가 어느 사이트에서 왔는지 정해요. 사이트는 클라이언트 말을 믿지 않고 서버가 정해요.
 //  1) 서명 토큰이 있으면 그 사이트 · 이름 · 신분 (사이트 서버가 비밀키로 서명)
 //  2) 없으면 접속한 페이지 주소(Origin)로 사이트를 정하고, 그 사이트가 secret 이 없을 때만 보낸 이름을 믿어요
-//  3) 나머지는 일반 손님 (등 글씨 없음, 이름 '손님 N')
+//  3) 나머지는 일반 손님 (등 글씨 없음, 이름 '손님')
 // 토큰: base64url(JSON{s:사이트id, n:이름, r:'doctor'|'student', exp:유닉스초}) + '.' + base64url(HMAC-SHA256(secret, 앞부분))
 import crypto from 'node:crypto';
 
@@ -50,7 +50,7 @@ export function createIdentity(cfg) {
         const raw = clean(hello[0], 24);
         return { site: site.id, name: raw || label('', ''), back: site.back || '' };
       }
-      return { site: 'public', name: (cfg.guestName || '손님') + ' ' + id, back: '' };
+      return { site: 'public', name: cfg.guestName || '손님', back: '' };
     },
   };
 }

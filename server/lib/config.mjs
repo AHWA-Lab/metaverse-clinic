@@ -15,7 +15,7 @@ const DEFAULTS = {
   maxRate: 20,          // 1초에 받을 최대 메시지 수
   pingMs: 30000,        // 살아 있는지 보는 간격
   allowAnyOrigin: false,// 등록 안 된 주소의 페이지에서도 붙게 할지 (시험용)
-  guestName: '손님',     // 일반 손님 이름 앞부분
+  guestName: '손님',     // 일반 손님 이름 (번호 없이)
   // 함께 들어오는 사이트. secret 을 넣으면 그 사이트는 서명 토큰으로만 이름을 받아요(넣는 걸 권해요).
   // secret 은 레포에 두지 말고 config.json 에만 적어요.
   sites: [

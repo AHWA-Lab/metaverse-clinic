@@ -73,7 +73,7 @@ mkdir -p /tmp/mc && cp app/* /tmp/mc/ && cp -r preview/kit /tmp/mc/kit && sed -i
 AJAD(ajad.co.kr) · 로빈(kmca.io) · 일반 공개 페이지에서 들어온 사람이 하나의 서버, 같은 공간에서 만나요.
 
 - 사이트는 서버가 정해요: 서명 토큰(사이트 서버가 비밀키로 서명) → 페이지 주소(Origin) → 그 밖은 일반 손님.
-  - AJAD: `한의사/한의대생 OOO`, 등 글씨 AJ · 로빈: 같은 이름표, 등 글씨 KMCA · 일반: `손님 N`, 등 글씨 없음.
+  - AJAD: `한의사/한의대생 OOO`, 등 글씨 AJ · 로빈: 같은 이름표, 등 글씨 KMCA · 일반: `손님`, 등 글씨 없음.
   - 사이트에 secret 을 넣으면 토큰 없이 보낸 이름은 믿지 않아요. secret 은 서버의 `server/config.json` 에만 둬요(레포 제외).
 - 사이트에 붙이는 법: iframe(`https://서버/?t=토큰`, 권장) 또는 파일 직접 올리기(`net.js` 의 `data-server`). 관리자 안내는 묶음의 `GUIDE-ko.md`.
 - 로빈 앱스토어판 세 파일은 규칙 그대로라 혼자 놀아요. 함께 접속은 로빈 쪽 허용이 필요해요.
